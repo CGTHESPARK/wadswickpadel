@@ -1,5 +1,8 @@
 # What's new
 
+## 1.3.5
+- With an end-of-match advert switched on, the winner screen shows for 5 seconds, then the advert, then the home screen
+
 ## 1.3.4
 - The TV no longer shows "Match on hold"; the coach can still resume a match from the coach panel
 

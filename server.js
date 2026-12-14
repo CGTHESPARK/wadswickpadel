@@ -145,7 +145,11 @@ function onEvent(ev) {
   const w = (config.ads || {}).when || {};
   const f = rt.display.flash;
   if (ev.type === 'set' && w.set) scheduleAd(f ? f.until : now + 1500);
-  else if (ev.type === 'match' && w.match) scheduleAd(now + 15000);
+  else if (ev.type === 'match' && w.match && adsOn()) {
+    // with an end-of-match advert: winner card for 5 s, then the advert, then the home screen
+    if (f && f.type === 'match') f.until = Math.min(f.until, now + 5000);
+    scheduleAd(now + 5000);
+  }
   else if (ev.changeEnds && w.changeEnds) scheduleAd(f ? f.until : now + 1500);
   else if (ev.type === 'game' && w.game) scheduleAd(f ? f.until : now + 1500);
 }
