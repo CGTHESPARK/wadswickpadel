@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="/assets/logo.png">
+<link rel="apple-touch-icon" href="/assets/logo.png">
+<title>Coach · Padel Scoreboard</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="login" class="hidden">
+  <img src="/assets/logo.png" class="login-logo" alt="">
+  <h1 id="loginCourt">Coach login</h1>
+  <p class="muted">Enter the coach password</p>
+  <form id="loginForm" autocomplete="on">
+    <input type="text" name="username" value="coach" autocomplete="username" hidden>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password" autofocus>
+    <button class="primary wide mt" type="submit">Log in</button>
+  </form>
+  <p class="err" id="loginErr"></p>
+  <p class="hint">Forgotten it? See the README, "Troubleshooting".</p>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <header class="top">
+    <img src="/assets/logo.png" alt="">
+    <div class="ttl">
+      <select id="courtSwitch" aria-label="Court"></select>
+      <div class="sub"><i id="liveDot" class="dot"></i><span id="liveTxt">Live</span></div>
+    </div>
+    <button class="ghost sm" id="logout">Log out</button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="live" class="on"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Live</button>
+    <button data-tab="match"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 6c4 3 4 9 0 12M19 6c-4 3-4 9 0 12"/></svg>Match</button>
+    <button data-tab="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Matches</button>
+    <button data-tab="screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Display</button>
+    <button data-tab="buttons"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Buttons</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+  </nav>
+
+  <main>
+    <!-- ---------- LIVE ---------- -->
+    <section data-pane="live" class="pane on">
+      <div class="grid2">
+        <div>
+          <div class="card preview-card">
+            <div class="preview" id="previewBox"><iframe id="preview" title="TV preview" src="/display" tabindex="-1"></iframe></div>
+            <div class="row between small muted"><span>TV preview (live)</span><a href="/display" target="_blank">Open full screen ↗</a></div>
+          </div>
+          <div class="card" id="scoreCard"></div>
+        </div>
+        <div>
+          <div class="card hidden" id="peersCard"><h3>Other courts — live</h3><div id="peers"></div></div>
+          <div class="card" id="controls">
+            <div class="ptbtns">
+              <button class="pt a" data-point="0"><span class="pl">+1 point</span><span class="tn" id="ptA">Team A</span></button>
+              <button class="pt b" data-point="1"><span class="pl">+1 point</span><span class="tn" id="ptB">Team B</span></button>
+            </div>
+            <div class="row gap">
+              <button class="ghost grow" data-cmd='{"type":"undo"}' id="undoBtn">↶ Undo</button>
+              <button class="ghost grow" data-cmd='{"type":"redo"}' id="redoBtn">↷ Redo</button>
+              <button class="ghost grow" data-cmd='{"type":"override","op":"swapEnds"}'>⇄ Swap ends</button>
+            </div>
+            <div class="row gap mt">
+              <button class="ghost grow" data-cmd='{"type":"dismiss"}'>Clear overlay</button>
+              <button class="ghost grow" id="lockBtn">Lock buttons</button>
+            </div>
+          </div>
+          <div class="card"><h3>Activity</h3><ol class="log" id="log"></ol></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- MATCH ---------- -->
+    <section data-pane="match" class="pane">
+      <div class="grid2">
+        <div class="card">
+          <h3>New match</h3>
+          <label class="lbl">Game mode</label>
+          <div class="presets" id="presetPick"></div>
+          <label class="lbl">At 40–40</label>
+          <div class="seg" id="deucePick"></div>
+          <p class="hint" id="deuceHint"></p>
+          <div class="teams-form">
+            <div><label class="lbl">Team A</label><input id="nA" placeholder="Team A" maxlength="24"><div class="row gap"><input id="pA1" placeholder="Player 1" maxlength="24"><input id="pA2" placeholder="Player 2" maxlength="24"></div></div>
+            <div><label class="lbl">Team B</label><input id="nB" placeholder="Team B" maxlength="24"><div class="row gap"><input id="pB1" placeholder="Player 3" maxlength="24"><input id="pB2" placeholder="Player 4" maxlength="24"></div></div>
+          </div>
+          <label class="lbl">First to serve</label>
+          <div class="seg" id="firstServe"><div data-v="0" class="on">Team A</div><div data-v="1">Team B</div></div>
+          <label class="lbl">Team A starts at</label>
+          <div class="seg" id="startEnd"><div data-v="0" class="on">End 1</div><div data-v="1">End 2</div></div>
+          <details class="adv" id="advRules"><summary>Advanced rules</summary>
+            <label class="lbl">Match type</label>
+            <div class="seg wrap" id="rType"><div data-v="" class="on">Mode default</div><div data-v="sets">Games &amp; sets</div><div data-v="total">Points (total)</div><div data-v="firstTo">First to N points</div><div data-v="timed">Timed</div></div>
+            <div class="formgrid mt hidden" id="ptsOpts">
+              <label id="rPtsL">Points in total<input id="rPts" type="number" min="1" max="99" value="24"></label>
+              <label>Serve changes every<select id="rServe"><option value="4">4 points</option><option value="2">2 points</option><option value="6">6 points</option><option value="8">8 points</option></select></label>
+              <label id="rDecL">If level at the end<select id="rDec"><option value="0">It's a draw</option><option value="1">One more point decides</option></select></label>
+            </div>
+            <p class="hint" id="rTypeHint">Americano / Mexicano matches are usually points matches — e.g. 24 points in total, so a match can end 15–9 or 12–12.</p>
+            <div class="formgrid" id="setOpts">
+              <label>Games per set<select id="rGames"><option value="">Mode default</option><option>6</option><option>4</option><option>5</option><option>8</option><option>9</option></select></label>
+              <label>Tie-break at games-all<select id="rTb"><option value="">Mode default</option><option value="1">Yes</option><option value="0">No (win by 2)</option></select></label>
+              <label>Tie-break to<select id="rTbPts"><option value="">Mode default</option><option>7</option><option>10</option><option>5</option></select></label>
+              <label>Deciding set<select id="rFinal"><option value="">Mode default</option><option value="full">Full set (tie-break)</option><option value="advantageSet">Full set, no tie-break</option><option value="superTiebreak">Super tie-break to 10</option><option value="matchTiebreak">Tie-break to 7</option></select></label>
+              <label>Change ends<select id="rSides"><option value="1">FIP (odd games, every 6 TB points)</option><option value="0">Off (no reminders)</option></select></label>
+            </div>
+          </details>
+          <button class="primary wide mt" id="startBtn">Start match ›</button>
+          <button class="ghost wide mt" data-cmd='{"type":"home"}' id="homeBtn">Show mode-select screen on TV</button>
+        </div>
+
+        <div>
+          <div class="card" id="overrideCard"><h3>Override live score</h3><div id="override"><p class="muted">No match running.</p></div></div>
+          <div class="card" id="namesCard">
+            <h3>Edit names (live)</h3>
+            <div class="teams-form">
+              <div><input id="eA" placeholder="Team A"><div class="row gap"><input id="eA1" placeholder="Player 1"><input id="eA2" placeholder="Player 2"></div></div>
+              <div><input id="eB" placeholder="Team B"><div class="row gap"><input id="eB1" placeholder="Player 3"><input id="eB2" placeholder="Player 4"></div></div>
+            </div>
+            <button class="ghost wide mt" id="saveNames">Update names</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- MATCH LIST (Americano / Mexicano sessions) ---------- -->
+    <section data-pane="list" class="pane">
+      <div class="grid2">
+        <div class="card">
+          <h3>Load a session's matches</h3>
+          <p class="hint">Type or paste each court's matches in order, one per line, e.g. <b>Tom &amp; Jess v Sam &amp; Alex</b>. The first team serves first; put a <b>*</b> in front of the other team to change that. Each TV then shows the next match, ready to go: a press on any court button starts it.</p>
+          <label class="lbl">Title</label>
+          <input id="qTitle" placeholder="Americano" maxlength="24">
+          <label class="lbl">Each match is played to</label>
+          <div class="seg" id="qMode"><div data-v="total" class="on">Points (total)</div><div data-v="firstTo">First to</div><div data-v="timed">Timed</div></div>
+          <div class="formgrid mt">
+            <label id="qValL">Points in total<input id="qVal" type="number" min="1" max="99" value="24"></label>
+            <label>Serve changes every<select id="qServe"><option value="4">4 points</option><option value="2">2 points</option><option value="6">6 points</option><option value="8">8 points</option></select></label>
+          </div>
+          <div id="qCourts"></div>
+          <button class="primary wide mt" id="qLoad">Load matches onto the courts</button>
+          <p class="hint" id="qLoadMsg"></p>
+        </div>
+        <div class="card">
+          <h3 id="qNowH">This court's list</h3>
+          <div id="qNow"><p class="muted">No match list loaded.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- DISPLAY ---------- -->
+    <section data-pane="screen" class="pane">
+      <div class="grid2">
+        <div>
+          <div class="card">
+            <h3>TV shows</h3>
+            <div class="seg wrap" id="screenPick">
+              <div data-v="auto">Auto</div><div data-v="score">Scoreboard</div><div data-v="home">Mode select</div><div data-v="logo">Logo</div><div data-v="off">Screen off</div>
+            </div>
+            <p class="hint">Auto = mode-select screen when no match, scoreboard during a match.</p>
+          </div>
+          <div class="card">
+            <h3>Message to the court</h3>
+            <div class="chips" id="msgTemplates"></div>
+            <input id="mTitle" placeholder="Headline (e.g. WATER BREAK)" maxlength="80">
+            <textarea id="mBody" rows="3" placeholder="Message (optional)" maxlength="400"></textarea>
+            <div class="row gap">
+              <label class="file ghost grow">📷 Add picture<input type="file" id="mFile" accept="image/*" hidden></label>
+              <button class="ghost hidden" id="mImgClear">Remove picture</button>
+            </div>
+            <img id="mImgPrev" class="imgprev hidden" alt="">
+            <label class="lbl">Style</label>
+            <div class="seg" id="mStyle"><div data-v="full" class="on">Full screen</div><div data-v="banner">Banner over score</div></div>
+            <label class="lbl">Show for</label>
+            <div class="seg wrap" id="mDur"><div data-v="10">10s</div><div data-v="30">30s</div><div data-v="60">1 min</div><div data-v="300">5 min</div><div data-v="0" class="on">Until cleared</div></div>
+            <div class="row gap mt"><button class="primary grow" id="mSend">Show on TV</button><button class="ghost" data-cmd='{"type":"clearMessage"}'>Clear</button></div>
+            <p class="hint" id="msgNow"></p>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>Adverts</h3>
+            <div class="seg" id="adOn"><div data-v="1">On</div><div data-v="0">Off</div></div>
+            <p class="hint">Full-screen photos or videos for sponsors and offers, shown in turn at the moments you tick. Any court button press closes an advert straight away, so play is never held up.</p>
+            <label class="file ghost wide mt">＋ Add photo or video<input type="file" id="adFile" accept="image/*,video/mp4,video/webm,video/quicktime" hidden></label>
+            <p class="hint" id="adUp"></p>
+            <div id="adList" class="ad-list"></div>
+            <label class="lbl">Show an advert</label>
+            <div class="checks">
+              <label><input type="checkbox" id="adWgame"> after every game</label>
+              <label><input type="checkbox" id="adWce"> at each change of ends</label>
+              <label><input type="checkbox" id="adWset"> at the end of each set</label>
+              <label><input type="checkbox" id="adWmatch"> at the end of the match</label>
+            </div>
+            <div class="formgrid mt">
+              <label>On the home screen, every<select id="adHome"><option value="0">Never</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select></label>
+              <label>Show photos for (seconds)<input id="adImgSec" type="number" min="3" max="300"></label>
+              <label>Longest video (seconds)<input id="adVidSec" type="number" min="5" max="600"></label>
+              <label>Video sound<select id="adSound"><option value="0">Off</option><option value="1">On</option></select></label>
+            </div>
+            <div class="row gap mt"><button class="primary grow" id="adSave">Save advert settings</button><button class="ghost" data-cmd='{"type":"adStop"}'>Stop advert</button></div>
+          </div>
+          <div class="card">
+            <h3>Countdown timer</h3>
+            <input id="tLabel" placeholder="Label (e.g. Drill, Court time)" maxlength="40">
+            <div class="chips" id="tPresets"></div>
+            <div class="row gap"><input id="tCustom" type="number" min="1" max="360" placeholder="Minutes"><button class="ghost" id="tCustomGo">Start</button></div>
+            <label class="lbl">Style</label>
+            <div class="seg" id="tMode"><div data-v="corner" class="on">Corner of scoreboard</div><div data-v="full">Full screen</div></div>
+            <div id="timerNow" class="timer-now"></div>
+          </div>
+          <div class="card">
+            <h3>Results on this court</h3>
+            <div id="results" class="results"><p class="muted">Loading…</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- BUTTONS ---------- -->
+    <section data-pane="buttons" class="pane">
+      <div class="grid2">
+        <div>
+          <div class="card">
+            <h3>Flic buttons</h3>
+            <div id="flicStatus"></div>
+            <div id="btnList"></div>
+            <div id="unassigned"></div>
+            <button class="primary wide mt" id="pairBtn">+ Pair a new button</button>
+            <div id="pairState" class="hint"></div>
+          </div>
+          <div class="card">
+            <h3>Test without buttons</h3>
+            <p class="hint">Simulates a press exactly as if the physical button was used.</p>
+            <div id="sim"></div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h3>What the presses do</h3>
+            <table class="gest">
+              <tr><th></th><th>Mode-select screen</th><th>During a match</th></tr>
+              <tr><td><b>Press</b></td><td>Scroll the menu</td><td>Point to the team at that end</td></tr>
+              <tr><td><b>Double-press</b></td><td>Select / start</td><td>Undo last point</td></tr>
+              <tr><td><b>Hold</b></td><td colspan="2">Reset to the mode-select screen (the match is kept so you can resume it)</td></tr>
+              <tr><td><b>Hold 10 s</b></td><td colspan="2">Show a QR code on the TV for the coach to log in (works even when buttons are locked)</td></tr>
+            </table>
+            <div class="formgrid mt">
+              <label>Double-press window (ms)<input id="tDouble" type="number" min="200" max="1500" step="50"></label>
+              <label>Hold time (ms)<input id="tHold" type="number" min="500" max="5000" step="100"></label>
+              <label>Coach-QR long hold (ms)<input id="tLong" type="number" min="3000" max="30000" step="500"></label>
+              <label>Mode-select menu<select id="askDeuce"><option value="1">Game mode, then 40–40 rule</option><option value="0">Game mode only (40–40 rule from Settings)</option></select></label>
+            </div>
+            <p class="hint">A single press is counted once the double-press window has passed, so a point appears about 0.6 s after the press.</p>
+            <button class="ghost wide mt" id="saveGestures">Save</button>
+          </div>
+          <div class="card">
+            <h3>Using a Flic Hub instead?</h3>
+            <p class="hint">Set each button's action to <b>Internet Request (GET)</b> with these URLs (change <code>click</code> to <code>double</code> or <code>hold</code> for the other gestures):</p>
+            <div id="hookUrls" class="mono small"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- SETTINGS ---------- -->
+    <section data-pane="settings" class="pane">
+      <div class="grid2">
+        <div class="card">
+          <h3>This court</h3>
+          <div class="formgrid">
+            <label>Court name<input id="sCourt"></label>
+            <label>Venue name<input id="sVenue"></label>
+            <label>Footer text<input id="sFooter"></label>
+            <label>Tagline<input id="sTag"></label>
+            <label>Default team A name<input id="sTA"></label>
+            <label>Default team B name<input id="sTB"></label>
+            <label>Default game mode<select id="sPreset"></select></label>
+            <label>Default 40–40 rule<select id="sDeuce"><option value="golden">Golden Point</option><option value="star">Star Point</option><option value="advantage">Advantage</option></select></label>
+            <label>"Set won" screen (seconds)<input id="sSetSec" type="number" min="2" max="60"></label>
+            <label>"Change ends" screen (seconds)<input id="sCeSec" type="number" min="2" max="60"></label>
+            <label>"Match won" screen, then home (minutes)<input id="sMwSec" type="number" min="0.5" max="120" step="0.5"></label>
+          </div>
+          <button class="primary wide mt" id="saveSettings">Save settings</button>
+        </div>
+        <div>
+          <div class="card">
+            <h3>Other courts</h3>
+            <p class="hint">Link the other court's Pi with <b>its</b> coach password. Then this panel can switch to it from the court menu at the top and control it fully, with no second login. Without a password you only see its score.</p>
+            <div id="peerEdit"></div>
+            <div class="row gap"><input id="peerName" placeholder="Court 2"><input id="peerUrl" placeholder="http://192.168.1.52:8080"></div>
+            <input id="peerPw" type="password" autocomplete="new-password" placeholder="That court's coach password (to link it)">
+            <button class="ghost wide mt" id="addPeer">Add court</button>
+          </div>
+          <div class="card">
+            <h3>Players set up by QR code</h3>
+            <label class="lbl">Show QR code on the TV home screen</label>
+            <div class="seg" id="qrOn"><div data-v="1">On</div><div data-v="0">Off</div></div>
+            <p class="hint">Players scan it to pick the game mode and enter their own team names, and their phone then works as a remote, just like the court buttons. The QR code changes after every match, and a phone stays a remote for 4 hours.</p>
+            <label class="lbl">Public address (optional)</label>
+            <input id="qrUrl" placeholder="https://court1.scores.wadswick.co.uk">
+            <p class="hint">Leave blank and phones must be on the venue Wi-Fi. If you've set up Cloudflare Tunnel (README §7), put this court's address here so it works on mobile data too.</p>
+            <button class="ghost wide mt" id="saveQr">Save</button>
+            <p class="hint" id="qrNow"></p>
+          </div>
+          <div class="card">
+            <h3>Security</h3>
+            <label class="lbl">New coach password (at least 4 characters)</label>
+            <div class="row gap"><input id="sPin" type="password" autocomplete="new-password" maxlength="64"><button class="ghost" id="savePin">Change</button></div>
+            <p class="hint">Changing it logs everyone out. Coaches can also hold any court button for 10 seconds: the TV then shows a QR code that opens this login page.</p>
+            <button class="ghost wide mt" data-cmd='{"type":"coachQr"}'>Show coach-login QR on the TV now</button>
+          </div>
+          <div class="card">
+            <h3>Software update</h3>
+            <p class="hint">Running version <b id="swVer">–</b>. Your settings, buttons, adverts and results are always kept. The scoreboard restarts by itself, which takes about 10 seconds.</p>
+            <label class="lbl">Online updates</label>
+            <div id="olStatus" class="hint"></div>
+            <div class="row gap"><button class="ghost grow" id="olCheck">Check for updates</button><button class="primary grow hidden" id="olGo">Install update</button></div>
+            <label class="lbl">Install updates automatically (overnight, 1–5 am)</label>
+            <div class="seg" id="olAuto"><div data-v="1">On</div><div data-v="0">Off</div></div>
+            <label class="lbl">Update source (GitHub)</label>
+            <div class="row gap"><input id="olRepo" placeholder="owner/repository"><button class="ghost" id="olSave">Save</button></div>
+            <label class="lbl">Or update from a file</label>
+            <input type="file" id="swFile" accept=".zip,application/zip">
+            <button class="ghost wide mt" id="swGo">Update from this file</button>
+            <p class="hint" id="swMsg"></p>
+          </div>
+          <div class="card">
+            <h3>Addresses</h3>
+            <div id="addrs" class="mono small"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast"></div>
+<script src="/admin.js"></script>
+</body>
+</html>

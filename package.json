@@ -1,0 +1,16 @@
+{
+  "name": "wadswick-padel-scoreboard",
+  "version": "1.3.1",
+  "description": "Padel scoreboard for Raspberry Pi: TV display, coach control panel, Flic buttons. No dependencies.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/engine.test.js && node test/integration.test.js && node test/twocourts.test.js",
+    "mock-flic": "node tools/mock-flicd.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

@@ -1,0 +1,21 @@
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: block; src: url(/assets/fonts/barlow-condensed-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: block; src: url(/assets/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-display: block; src: url(/assets/fonts/barlow-condensed-latin-800-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-style: italic; font-display: block; src: url(/assets/fonts/barlow-condensed-latin-800-italic.woff2) format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 400; font-display: block; src: url(/assets/fonts/montserrat-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 500; font-display: block; src: url(/assets/fonts/montserrat-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 600; font-display: block; src: url(/assets/fonts/montserrat-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 700; font-display: block; src: url(/assets/fonts/montserrat-latin-700-normal.woff2) format('woff2'); }
+:root {
+  --lime: #b4e33d;
+  --lime-2: #8fc21f;
+  --lime-glow: rgba(180, 227, 61, .45);
+  --ink: #070a0e;
+  --navy: #0d131b;
+  --panel: rgba(18, 25, 34, .78);
+  --line: rgba(255, 255, 255, .12);
+  --muted: #8c96a3;
+  --white: #f4f6f8;
+  --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --sans: 'Montserrat', system-ui, sans-serif;
+}

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="/assets/logo.png">
+<title>Court remote</title>
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/admin.css">
+<style>
+  main { max-width: 560px; padding-bottom: 40px; }
+  .hero { display: flex; align-items: center; gap: 14px; padding: 18px 4px 14px; }
+  .hero img { height: 64px; }
+  .hero h1 { font-size: 30px; margin: 0; line-height: 1; }
+  .hero p { margin: 4px 0 0; color: var(--lime); font-weight: 700; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+  .team-card h3 { display: flex; align-items: center; gap: 8px; }
+  .team-card h3 i { width: 12px; height: 12px; border-radius: 50%; background: var(--lime); }
+  .team-card.b h3 i { background: #f2f4f6; }
+  .center { text-align: center; }
+  .big-msg { padding: 30px 16px; text-align: center; }
+  .big-msg h2 { font-family: var(--cond); font-weight: 800; font-size: 34px; text-transform: uppercase; margin: 10px 0; }
+  .live { text-align: center; }
+  .live .teams { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 10px; align-items: center; }
+  .live .tn { font-family: var(--cond); font-weight: 800; font-size: 24px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .live .pts { font-family: var(--cond); font-weight: 800; font-style: italic; font-size: 84px; line-height: 1; }
+  .live .pts.srv { color: var(--lime); }
+  .live .mid { font-family: var(--cond); font-weight: 800; font-size: 22px; color: var(--muted); }
+  .live .mid b { display: block; font-size: 40px; color: var(--white); }
+  .howto { text-align: left; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .howto li { display: grid; grid-template-columns: 120px 1fr; padding: 8px 0; border-top: 1px solid var(--line); }
+  .howto b { color: var(--lime); }
+  .remote { position: sticky; top: 0; z-index: 5; background: var(--bg, #0b1016); padding-top: 6px; }
+  .tv { text-align: center; padding: 14px 12px; }
+  .tv .k { font-size: 12px; font-weight: 700; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; }
+  .tv .t { font-family: var(--cond); font-weight: 800; font-size: 30px; text-transform: uppercase; line-height: 1.05; margin-top: 4px; }
+  .tv .t span { color: var(--lime); }
+  .pads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  .pad { height: 128px; border-radius: 18px; border: 2px solid var(--lime); background: rgba(180,227,61,.08); color: var(--white); font-family: var(--cond); font-weight: 800; font-size: 26px; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-touch-callout: none; padding: 0 8px; text-align: center; }
+  .pad small { font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 2px; color: var(--lime); }
+  .pad.down { background: var(--lime); color: #0b1006; }
+  .pad.down small { color: #0b1006; }
+  .pad .who { font-size: 30px; line-height: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .quick button { height: 48px; }
+  .gest { font-size: 12px; color: var(--muted); text-align: center; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero"><img src="/assets/logo.png" alt=""><div><h1 id="court">Padel</h1><p id="sub">Court remote</p></div></div>
+  <div id="view"><div class="card big-msg"><p class="muted">Loading…</p></div></div>
+</main>
+<div id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const code = new URLSearchParams(location.search).get('c') || '';
+  const HINT = {
+    golden: 'At 40–40 the next point wins the game. The receiving pair chooses which side receives.',
+    star: 'Two advantages are played; if it reaches deuce a third time, one deciding Star Point.',
+    advantage: 'Traditional: win two points in a row from deuce.',
+  };
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem('padel-' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('padel-' + k, JSON.stringify(v)); } catch { } } };
+  let info = null, S = null, token = store.get('remote'), sel = { preset: null, deuce: null, first: 0 }, touched = 0, formShown = false, drafting = false;
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2500); }
+  const post = async (u, body) => { const r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.json().catch(() => ({})); };
+  function msg(h, p) { $('view').innerHTML = `<div class="card big-msg"><h2>${esc(h)}</h2><p class="muted">${esc(p)}</p></div>`; }
+
+  async function load() {
+    info = await (await fetch('/api/play/info?c=' + encodeURIComponent(code))).json();
+    $('court').textContent = info.court; document.title = info.court + ' · Remote';
+    if (!info.enabled) return msg('Not available', 'Phones are switched off on this court. Ask at reception.');
+    const r = await post('/api/play/remote', { code, token });
+    if (!r.ok) return msg('Scan again', r.error || 'Scan the QR code on the TV screen at your court.');
+    token = r.token; store.set('remote', token);
+    $('view').innerHTML = `<div class="remote"><div class="card tv" id="tv"></div>
+      <div class="pads"><div class="pad" id="pad1"></div><div class="pad" id="pad2"></div></div>
+      <div class="quick"><button class="ghost" id="qUndo">↶ Undo</button><button class="ghost" id="qHome">⌂ Home screen</button></div>
+      <p class="gest">Works like the court buttons: <b>press</b> = point / next · <b>double-press</b> = undo / choose · <b>hold</b> = home screen</p></div>
+      <div id="setup"></div>`;
+    pad('pad1', 'end1'); pad('pad2', 'end2');
+    $('qUndo').onclick = () => send('end1', 'double');
+    $('qHome').onclick = () => { if (!S || !S.match || S.match.status !== 'playing' || confirm('Finish this match and go back to the home screen?')) send('end1', 'hold'); };
+    stream();
+  }
+
+  // ---- the two big buttons: same gestures as a Flic (press / double-press within 0.6 s / hold 1 s)
+  function pad(id, slot) {
+    const el = $(id); let holdT = null, held = false, clickT = null;
+    const down = (e) => { e.preventDefault(); el.classList.add('down'); held = false; holdT = setTimeout(() => { held = true; if (navigator.vibrate) navigator.vibrate(40); send(slot, 'hold'); }, 1000); };
+    const up = (e) => {
+      e.preventDefault(); el.classList.remove('down'); clearTimeout(holdT);
+      if (held) return;
+      if (clickT) { clearTimeout(clickT); clickT = null; send(slot, 'double'); return; }
+      clickT = setTimeout(() => { clickT = null; send(slot, 'click'); }, 600);
+    };
+    el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', () => { el.classList.remove('down'); clearTimeout(holdT); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  async function send(slot, click) {
+    if (navigator.vibrate) navigator.vibrate(12);
+    const r = await post('/api/play/button', { token, slot, click });
+    if (r.error) { toast(r.error); if (/scan/i.test(r.error)) store.set('remote', null); }
+    else if (r.ok === false && r.why) toast(r.why === 'buttons locked' ? 'The coach has locked this court' : r.why);
+  }
+
+  // ---- live: mirror what the TV shows, label the buttons
+  function stream() {
+    const es = new EventSource('/api/stream');
+    es.onmessage = (e) => { S = JSON.parse(e.data); renderLive(); };
+    es.onerror = () => { $('tv').innerHTML = '<div class="k">Reconnecting…</div>'; };
+  }
+  const presetName = (id) => ((S.presets.find((p) => p.id === id) || {}).name || '');
+  function renderLive() {
+    const v = S.match, h = S.home;
+    let tv = '', l1 = 'End 1', l2 = 'End 2', s1 = 'Press: next', s2 = 'Press: next';
+    if (v && v.status === 'playing') {
+      const atEnd1 = v.ends ? v.ends.end1 : 0;
+      const t1 = v.teams[atEnd1], t2 = v.teams[1 - atEnd1];
+      l1 = t1.name; l2 = t2.name; s1 = s2 = '+1 point';
+      const srv = v.server.team;
+      tv = `<div class="k">${esc(v.presetName)} · ${esc(S.deuceModes[v.rules.deuce].label)}${v.pointsMatch ? '' : ' · Set ' + v.setNumber}</div>
+        <div class="live"><div class="teams"><div class="tn">${esc(v.teams[0].name)}</div><div></div><div class="tn">${esc(v.teams[1].name)}</div>
+        <div class="pts ${srv === 0 ? 'srv' : ''}">${esc(v.pointLabels[0])}</div>
+        <div class="mid">${v.pointsMatch ? 'PTS' : `GAMES<b>${v.games[0]}–${v.games[1]}</b>`}</div>
+        <div class="pts ${srv === 1 ? 'srv' : ''}">${esc(v.pointLabels[1])}</div></div></div>`;
+    } else if (v && v.status === 'finished') {
+      tv = `<div class="k">Match over</div><div class="t">${v.winner != null ? `<span>${esc(v.teams[v.winner].name)}</span> win` : 'Match ended'}</div><div class="k" style="margin-top:6px">Hold a button for the home screen</div>`;
+      s1 = s2 = 'Hold: home';
+    } else if (S.queue && S.queue.matches.some((m) => m.status === 'pending')) {
+      const nx = S.queue.matches.find((m) => m.status === 'pending');
+      tv = `<div class="k">Next match · ${nx.n} of ${S.queue.matches.length}</div><div class="t">${esc(nx.teams[0].name)} <span>v</span> ${esc(nx.teams[1].name)}</div>`;
+      s1 = s2 = 'Press: start';
+    } else {
+      const step = h.step === 'deuce' ? 'Choosing the 40–40 rule' : 'Choosing the game mode';
+      tv = `<div class="k">On the TV · ${step}</div><div class="t">${esc(presetName(h.preset))} <span>·</span> ${esc(S.deuceModes[h.deuce].label)}</div>`;
+      s1 = s2 = h.step === 'deuce' ? 'Press: next rule' : 'Press: next mode';
+    }
+    $('tv').innerHTML = tv;
+    $('pad1').innerHTML = `<small>${esc(s1)}</small><div class="who">${esc(l1)}</div>`;
+    $('pad2').innerHTML = `<small>${esc(s2)}</small><div class="who">${esc(l2)}</div>`;
+    const free = !v || v.status !== 'playing';
+    if (free && !formShown) form();
+    if (!free && formShown) { $('setup').innerHTML = ''; formShown = false; drafting = false; }
+    // two-way: buttons on court change the mode / rule -> follow on the phone unless the player is typing
+    if (formShown && Date.now() - touched > 2500 && (h.preset !== sel.preset || h.deuce !== sel.deuce)) {
+      sel.preset = h.preset; sel.deuce = h.deuce;
+      $('pp').querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === sel.preset));
+      $('dp').querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === sel.deuce));
+      $('dh').textContent = HINT[sel.deuce];
+    }
+  }
+
+  // ---- set up with your own names: every change shows live on the TV
+  function form() {
+    formShown = true;
+    const last = store.get('teams') || [];
+    sel.preset = S.home.preset; sel.deuce = S.home.deuce;
+    const team = (i, cls) => {
+      const t = last[i] || {};
+      return `<div class="card team-card ${cls}"><h3><i></i>${i === 0 ? 'Team 1' : 'Team 2'}</h3>
+        <input id="n${i}" maxlength="20" placeholder="Team name (e.g. ${i === 0 ? 'The Smashers' : 'Net Gains'})" value="${esc(t.name || '')}">
+        <div class="row gap"><input id="p${i}a" maxlength="20" placeholder="Player" value="${esc((t.players || [])[0] || '')}"><input id="p${i}b" maxlength="20" placeholder="Player" value="${esc((t.players || [])[1] || '')}"></div></div>`;
+    };
+    $('setup').innerHTML = `<h3 style="margin:18px 4px 6px">Or set up with your names</h3>
+      <div class="card"><h3>Game mode</h3><div class="presets" id="pp">${S.presets.map((p) => `<div data-v="${p.id}" class="${p.id === sel.preset ? 'on' : ''}"><b>${esc(p.name)}</b><span>${esc((info.presets.find((x) => x.id === p.id) || {}).sub || '')}</span></div>`).join('')}</div>
+        <label class="lbl">At 40–40</label><div class="seg" id="dp">${['golden', 'star', 'advantage'].map((k) => `<div data-v="${k}" class="${k === sel.deuce ? 'on' : ''}">${esc(S.deuceModes[k].label)}</div>`).join('')}</div>
+        <p class="hint" id="dh">${HINT[sel.deuce]}</p></div>
+      ${team(0, 'a')}${team(1, 'b')}
+      <div class="card"><h3>First to serve</h3><div class="seg" id="fs"><div data-v="0" class="${sel.first === 0 ? 'on' : ''}" id="fs0">Team 1</div><div data-v="1" class="${sel.first === 1 ? 'on' : ''}" id="fs1">Team 2</div></div>
+        <p class="hint">Team 1 starts at the End 1 buttons, Team 2 at End 2.</p></div>
+      <button class="primary wide" id="go" style="height:60px;font-size:24px">Start match ›</button>
+      <p class="hint center">Everything you pick shows on the court TV as you go.</p>`;
+    const pick = (id, key, after) => $(id).addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (!d) return; $(id).querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x === d)); sel[key] = key === 'first' ? +d.dataset.v : d.dataset.v; if (after) after(); changedForm(); });
+    pick('pp', 'preset'); pick('dp', 'deuce', () => ($('dh').textContent = HINT[sel.deuce])); pick('fs', 'first');
+    const syncNames = () => { $('fs0').textContent = $('n0').value.trim() || 'Team 1'; $('fs1').textContent = $('n1').value.trim() || 'Team 2'; };
+    ['n0', 'n1', 'p0a', 'p0b', 'p1a', 'p1b'].forEach((k) => ($(k).oninput = () => { syncNames(); changedForm(); }));
+    syncNames();
+    $('go').onclick = start;
+  }
+  const teamsNow = () => [0, 1].map((i) => ({ name: $('n' + i).value.trim(), players: [$('p' + i + 'a').value.trim(), $('p' + i + 'b').value.trim()] }));
+  let draftT = null;
+  function changedForm() {
+    touched = Date.now(); drafting = true;
+    clearTimeout(draftT); draftT = setTimeout(sendDraft, 250);
+  }
+  function sendDraft() { if (formShown && drafting) post('/api/play/draft', { token, preset: sel.preset, deuce: sel.deuce, first: sel.first, teams: teamsNow() }); }
+  setInterval(() => { if (formShown && drafting && Date.now() - touched < 10 * 60000) sendDraft(); }, 30000);   // keep it on the TV while they're still here
+
+  async function start() {
+    const teams = teamsNow();
+    store.set('teams', teams);
+    $('go').disabled = true;
+    const j = await post('/api/play/start', { code, token, preset: sel.preset, deuce: sel.deuce, firstServer: sel.first, teams });
+    if (!j.ok) { $('go').disabled = false; return toast(j.error || 'Could not start the match'); }
+    if (j.token) { token = j.token; store.set('remote', token); }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  load().catch(() => msg('Can\'t reach the court', 'Make sure you\'re connected to the venue Wi-Fi, then scan the code again.'));
+})();
+</script>
+</body>
+</html>
