@@ -1,5 +1,10 @@
 # What's new
 
+## 1.4.0
+- A match left with no points for 20 minutes goes back to the home screen by itself (change or switch off in Settings); the coach can still resume it
+- After 3 minutes without a point, the scoreboard shows "New match? Hold any button for 1 second, or scan" with a QR code
+- The winner screen also shows the QR code for the next group
+
 ## 1.3.5
 - With an end-of-match advert switched on, the winner screen shows for 5 seconds, then the advert, then the home screen
 

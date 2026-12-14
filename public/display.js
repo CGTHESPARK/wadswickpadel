@@ -120,7 +120,15 @@
       </div>
       <div class="status">${statusPills(v)}</div>
       ${v.pointsMatch ? '' : setRow(v)}
-      ${S.display.locked ? '<div class="locked-tag">BUTTONS LOCKED</div>' : ''}`;
+      ${S.display.locked ? '<div class="locked-tag">BUTTONS LOCKED</div>' : ''}
+      ${idleLong() ? newMatchHint() : ''}`;
+  }
+  // nobody has scored for a few minutes: show how to start again (hold a button, or scan)
+  const IDLE_HINT_MS = 3 * 60000;
+  function idleLong() { return S.match && S.match.status === 'playing' && S.activityAt && now() - S.activityAt > IDLE_HINT_MS; }
+  function newMatchHint() {
+    const qr = S.play && S.play.enabled && S.play.url ? `<div class="qr">${qrSvg(S.play.url)}</div>` : '';
+    return `<div class="newmatch${qr ? '' : ' noqr'}">${qr}<div><div class="h">NEW MATCH?</div><div class="b">Hold any button for 1 second${qr ? '<br>or scan with your phone' : ''}</div></div></div>`;
   }
 
   function homeScreen() {
@@ -246,7 +254,7 @@
       return { key: 'match' + v.finishedAt, html: `<div class="ov full">${confetti(140)}<img class="racket-art" src="/assets/racket.svg"><img class="logo" src="${LOGO}">
         <div class="kicker">MATCH WON!</div>${winnerName(t.name)}${playersOf(t) ? `<div class="who">${esc(playersOf(t))}</div>` : ''}
         <div class="rule"></div><div class="setlist">${sets}</div>
-        <div class="meta">${esc(v.presetName)} · ${elapsed(v)}</div><div class="cta">Hold any button for the home screen</div><div class="meta" data-until="${f.until}"></div></div>` };
+        <div class="meta">${esc(v.presetName)} · ${elapsed(v)}</div><div class="cta">Hold any button for the home screen</div><div class="meta" data-until="${f.until}"></div>${newMatchHint()}</div>` };
     }
     if (f.type === 'changeEnds') {
       return { key: 'ce' + f.until, html: `<div class="ov dim"><div class="swapcard">${ICONS.swap}<div class="kicker">CHANGE ENDS</div><div class="meta">${v.tiebreak ? 'Tie-break · swap sides' : 'Please swap sides'}</div></div></div>` };
@@ -275,6 +283,8 @@
   }
 
   // ---------- main render ----------
+  let wasIdle = false;
+  setInterval(() => { const i = !!(S && idleLong()); if (i !== wasIdle) { wasIdle = i; render(); } }, 10000);
   function render() {
     if (!S) return;
     const d = S.display, v = S.match;

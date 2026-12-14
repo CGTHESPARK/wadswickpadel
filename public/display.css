@@ -276,3 +276,11 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 /* full-screen advert (photo or video) */
 .ov.advert { background: #000; z-index: 40; animation: fadein .4s ease; }
 .ov.advert img, .ov.advert video { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* "New match?" card: match left behind, or on the winner screen */
+.newmatch { position: absolute; right: 40px; bottom: 34px; display: flex; align-items: center; gap: 22px; padding: 18px 26px 18px 18px; border-radius: 20px; background: var(--panel); border: 2px solid var(--lime); box-shadow: 0 0 40px rgba(180,227,61,.2); text-align: left; animation: fadein .4s ease; z-index: 5; }
+.newmatch.noqr { padding: 18px 28px; }
+.newmatch .qr { width: 150px; height: 150px; border-radius: 10px; overflow: hidden; flex: none; }
+.newmatch .qr svg { width: 100%; height: 100%; display: block; }
+.newmatch .h { font-family: var(--cond); font-weight: 800; font-size: 40px; color: var(--lime); line-height: 1; letter-spacing: 1px; }
+.newmatch .b { font-size: 21px; font-weight: 600; color: #d6dce3; margin-top: 8px; line-height: 1.35; }

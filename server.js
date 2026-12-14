@@ -37,7 +37,7 @@ const DEFAULT_CONFIG = {
   buttons: [],                       // [{ addr, slot: 'end1'|'end2'|'teamA'|'teamB'|'undo', label }]
   timing: { doubleMs: 600, holdMs: 1000, longHoldMs: 10000 },  // long hold shows the coach-login QR code   // double-press window and hold time for the Flic buttons
   askDeuceOnCourt: true,                      // on the mode-select screen, ask for the 40-40 rule after the game mode
-  overlays: { setWonSeconds: 5, matchWonSeconds: 300, changeEndsSeconds: 5 },   // pop-up screens clear themselves after these
+  overlays: { setWonSeconds: 5, matchWonSeconds: 300, changeEndsSeconds: 5, idleResetMinutes: 20 },   // idle: a match left with no points scored goes back to the home screen   // pop-up screens clear themselves after these
   flicd: { enabled: true, host: '127.0.0.1', port: 5551 },
   footer: '@WADSWICKPADEL  ·  WADSWICK.CO.UK',
   play: { enabled: true, publicUrl: '' },
@@ -117,8 +117,10 @@ const buttonInfo = {}; // addr -> { status, battery, lastClick, lastAt }
 const flicStatus = { connected: false, error: null, pairing: null, known: [] };
 
 // ---------------------------------------------------------------- match operations
+let activityAt = Date.now();   // last point / undo / new match: used to tidy up a match left behind
 function commit(next, why) {
   if (!next || next === rt.match) return false;
+  activityAt = Date.now();
   if (rt.match) rt.history.push(rt.match);
   if (rt.history.length > 500) rt.history.shift();
   rt.future = [];
@@ -270,6 +272,7 @@ function undo(source) {
   if (!rt.history.length) return false;
   rt.future.push(rt.match);
   rt.match = rt.history.pop();
+  activityAt = Date.now();
   rt.display.flash = null;
   addLog('score', 'Undo' + (source ? ' (' + source + ')' : ''));
   changed();
@@ -277,7 +280,7 @@ function undo(source) {
 }
 function resumeParked() {
   if (!rt.parked) return false;
-  rt.match = rt.parked.match; rt.history = rt.parked.history || []; rt.future = []; rt.parked = null;
+  rt.match = rt.parked.match; rt.history = rt.parked.history || []; rt.future = []; rt.parked = null; activityAt = Date.now();
   rt.display.flash = null; rt.display.screen = 'auto';
   addLog('match', 'Match resumed'); changed();
   return true;
@@ -332,7 +335,7 @@ function startMatch(opts = {}) {
     rt.display.timer = { label: 'Time left', total: mins * 60000, endsAt: rt.match.endsAt, paused: null, mode: 'corner' };
   }
   rt.history = []; rt.future = []; rt.parked = null; rt.home.step = 'mode';
-  draft = null;
+  draft = null; activityAt = Date.now();
   newPlayCode();
   rt.display.flash = null; rt.display.screen = 'auto';
   addLog('match', `New match: ${rt.match.presetName} · ${E.DEUCE_MODES[rt.match.rules.deuce].label}`);
@@ -537,7 +540,7 @@ function changed() {
 function publicState(full) {
   return {
     play: { enabled: config.play.enabled, url: full ? playUrl() : null, code: full ? play.code : null, publicUrl: full ? config.play.publicUrl : null },
-    serverTime: Date.now(), version: VERSION,
+    serverTime: Date.now(), version: VERSION, activityAt,
     update: full ? Object.assign({ repo: config.updates.repo, auto: config.updates.auto, newer: !!(upd.latest && newer(upd.latest, VERSION)) }, upd) : null,
     court: config.courtName, venue: config.venueName, footer: config.footer, tagline: config.tagline,
     peers: config.peers.map((p) => ({ name: p.name, url: p.url, linked: !!p.password, status: peerStatus[p.url] || null })),
@@ -573,6 +576,12 @@ setInterval(() => {
   const msg = rt.display.message;
   if (msg && msg.until && msg.until < Date.now()) { rt.display.message = null; changed(); }
   if (rt.display.ad && rt.display.ad.until < Date.now()) { rt.display.ad = null; changed(); }
+  // a match left behind by the last booking (no points for a while) goes back to the home screen
+  const idleMin = config.overlays.idleResetMinutes || 0;
+  if (idleMin > 0 && rt.match && rt.match.status === 'playing' && !rt.match.endsAt && Date.now() - activityAt > idleMin * 60000) {
+    addLog('match', `No points for ${idleMin} minutes - back to the home screen (coach can resume)`);
+    goHome('idle'); return;
+  }
   if (adPending && Date.now() >= adPending.at && !rt.display.ad) { if (adsOn() && !(rt.display.message && rt.display.message.style === 'full')) showAd(); else adPending = null; }
   // adverts on the home screen every N minutes while the court is free
   const hm = ((config.ads || {}).when || {}).homeMinutes || 0;
@@ -756,6 +765,7 @@ function command(c) {
         setTimeout(checkPeers, 50);
       }
       if (v.overlays) for (const k of ['setWonSeconds', 'matchWonSeconds', 'changeEndsSeconds']) { const n = +v.overlays[k]; if (n >= 2 && n <= (k === 'matchWonSeconds' ? 7200 : 60)) config.overlays[k] = n; }
+      if (v.overlays && v.overlays.idleResetMinutes !== undefined) { const n = +v.overlays.idleResetMinutes; if (n >= 0 && n <= 240) config.overlays.idleResetMinutes = n; }
       if (v.timing) {
         const dm = +v.timing.doubleMs, hm = +v.timing.holdMs;
         if (dm >= 200 && dm <= 1500) config.timing.doubleMs = dm;

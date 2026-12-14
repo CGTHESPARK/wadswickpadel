@@ -450,7 +450,7 @@
     $('sCourt').value = S.court; $('sVenue').value = S.venue; $('sFooter').value = S.footer; $('sTag').value = S.tagline;
     $('sTA').value = S.settings.teamNames[0]; $('sTB').value = S.settings.teamNames[1];
     $('sPreset').value = S.settings.defaults.preset; $('sDeuce').value = S.settings.defaults.deuce;
-    $('sSetSec').value = S.settings.overlays.setWonSeconds; $('sCeSec').value = S.settings.overlays.changeEndsSeconds; $('sMwSec').value = S.settings.overlays.matchWonSeconds / 60;
+    $('sSetSec').value = S.settings.overlays.setWonSeconds; $('sCeSec').value = S.settings.overlays.changeEndsSeconds; $('sMwSec').value = S.settings.overlays.matchWonSeconds / 60; $('sIdle').value = S.settings.overlays.idleResetMinutes == null ? 20 : S.settings.overlays.idleResetMinutes;
     $('tDouble').value = S.settings.timing.doubleMs; $('tHold').value = S.settings.timing.holdMs; $('tLong').value = S.settings.timing.longHoldMs || 10000; $('askDeuce').value = S.settings.askDeuceOnCourt ? '1' : '0';
     $('rSides').value = S.settings.defaults.sideChanges === false ? '0' : '1';
   }
@@ -459,7 +459,7 @@
       courtName: $('sCourt').value, venueName: $('sVenue').value, footer: $('sFooter').value, tagline: $('sTag').value,
       teamNames: [$('sTA').value || 'Team A', $('sTB').value || 'Team B'],
       defaults: { preset: $('sPreset').value, deuce: $('sDeuce').value },
-      overlays: { setWonSeconds: +$('sSetSec').value || 5, changeEndsSeconds: +$('sCeSec').value || 5, matchWonSeconds: Math.round((+$('sMwSec').value || 5) * 60) },
+      overlays: { setWonSeconds: +$('sSetSec').value || 5, changeEndsSeconds: +$('sCeSec').value || 5, matchWonSeconds: Math.round((+$('sMwSec').value || 5) * 60), idleResetMinutes: Math.max(0, +$('sIdle').value || 0) },
     } });
     toast('Settings saved');
   };
