@@ -1,0 +1,7 @@
+# What's new
+
+## 1.3.2
+- Phones work as a court remote (same as the buttons), and set-up on a phone shows live on the TV
+- Full-screen adverts (photo or video) at the end of a game, set, change of ends or match (off by default)
+- Online updates from the coach panel (Settings → Software update), optional overnight auto-update
+- A power cut returns the TV to the home screen; a match in progress is kept on hold

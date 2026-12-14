@@ -232,7 +232,7 @@ Adverts play full screen in turn, after the "Set won" or "Change ends" card has 
 ## 10. Everyday care
 
 * **Settings, match state and results** are in `data/`. Back up that folder; nothing else changes.
-* **Online updates:** new versions are published as releases on GitHub. In **Settings → Software update**, set the update source (it is already set to `CGTHESPARK/wadswickpadel`). Then **Check for updates → Install update**, or switch on automatic updates, which install overnight (1–5 am) when no match is being played. The Pi needs internet for this.
+* **Online updates:** new versions are published to the GitHub repository CGTHESPARK/wadswickpadel. In **Settings → Software update**, set the update source (it is already set to `CGTHESPARK/wadswickpadel`). Then **Check for updates → Install update**, or switch on automatic updates, which install overnight (1–5 am) when no match is being played. The Pi needs internet for this.
 * **Updating from a file:** in the coach panel, go to **Settings → Software update**, choose the new `wadswick-padel-scoreboard.zip` and tap **Update this court**. Settings, buttons and results are kept, and the scoreboard restarts by itself in about 10 seconds. Do it once per court. You can also copy the new files over the old folder (keep `data/`) and run `bash scripts/update.sh`.
 * **Power cuts:** when the Pi powers back up, the TV starts on the home screen. A match that was being played is kept on hold, and the coach can resume it from the Live tab. A software restart (for example after an update) carries on with the match as it was.
 * **Logo:** the logo is cut from the mockup. Replace `public/assets/logo.png` with the original high-resolution file (a transparent PNG is best).

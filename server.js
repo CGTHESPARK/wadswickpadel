@@ -173,11 +173,14 @@ async function checkUpdate() {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { upd.error = 'No update source set'; changed(); return upd; }
   upd.busy = 'checking'; changed();
   try {
-    const rel = JSON.parse((await httpsGet(`${process.env.PADEL_UPDATE_API || 'https://api.github.com'}/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })).toString());
-    const asset = (rel.assets || []).find((x) => /\.zip$/i.test(x.name));
-    if (!asset) throw new Error('the latest release has no zip file');
-    Object.assign(upd, { latest: String(rel.tag_name || '').replace(/^v/, ''), url: asset.browser_download_url, notes: String(rel.body || '').slice(0, 1500), error: null });
-  } catch (e) { upd.error = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|timed out/.test(e.message) ? 'No internet connection' : (/HTTP 404/.test(e.message) ? 'No releases found at ' + repo : /HTTP 403/.test(e.message) ? 'GitHub said no (403). Check the update source, or try again in an hour' : e.message); }
+    // the latest version is whatever is on the repository's main branch
+    const raw = process.env.PADEL_UPDATE_RAW || 'https://raw.githubusercontent.com';
+    const zipBase = process.env.PADEL_UPDATE_ZIP || 'https://codeload.github.com';
+    const pkg = JSON.parse((await httpsGet(`${raw}/${repo}/main/package.json?t=${Date.now()}`)).toString());
+    let notes = '';
+    try { const parts = (await httpsGet(`${raw}/${repo}/main/CHANGES.md?t=${Date.now()}`)).toString().split(/\n## /); notes = parts.length > 1 ? parts[1].replace(/^[^\n]*\n/, '').trim() : ''; } catch { }
+    Object.assign(upd, { latest: String(pkg.version), url: `${zipBase}/${repo}/zip/refs/heads/main`, notes: notes.slice(0, 1500), error: null });
+  } catch (e) { upd.error = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|timed out/.test(e.message) ? 'No internet connection' : (/HTTP 404/.test(e.message) ? 'Nothing found at ' + repo : /HTTP 403/.test(e.message) ? 'GitHub said no (403). Check the update source, or try again in an hour' : e.message); }
   upd.checkedAt = Date.now(); upd.busy = null; changed();
   return upd;
 }
