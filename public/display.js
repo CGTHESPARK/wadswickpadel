@@ -135,8 +135,7 @@
     return `<div class="home step-${step}">
       <div class="brand"><img class="logo" src="${LOGO}"><div><div class="welcome">WELCOME TO</div><div class="venue">${esc(S.venue)}</div><div class="choose">${S.draft ? 'SETTING UP ON A PHONE…' : step === 'mode' ? 'STEP 1 · CHOOSE YOUR GAME MODE' : 'STEP 2 · ' + esc(preset.name.toUpperCase()) + ' — CHOOSE THE 40–40 RULE'}</div></div></div>
       <div class="court-tag"><div class="court-name">${esc(S.court)}</div><div class="clock cond" data-clock style="font-weight:700">${fmtClock()}</div></div>
-      ${S.parked ? `<div class="last"><div class="h">MATCH ON HOLD</div><div class="r">${esc(S.parked.teams[0].name)} v ${esc(S.parked.teams[1].name)} <span>· coach can resume</span></div></div>`
-        : last ? `<div class="last"><div class="h">LAST MATCH</div><div class="r"><span>${esc(last.teams[last.winner] ? last.teams[last.winner].name : '')}</span> won ${esc(last.sets.join('  '))}</div></div>` : ''}
+      ${last ? `<div class="last"><div class="h">LAST MATCH</div><div class="r"><span>${esc(last.teams[last.winner] ? last.teams[last.winner].name : '')}</span> won ${esc(last.sets.join('  '))}</div></div>` : ''}
       <div class="modes">${S.presets.map((p) => `<div class="mode${p.id === h.preset ? ' on' : ''}">${ICONS[PRESET_ICON[p.id] || 'trophy']}<div class="n">${esc(p.name)}</div><div class="s">${esc(p.sub)}</div></div>`).join('')}</div>
       <div class="deuce-row"><div class="lbl">AT 40–40</div><div class="seg">${['golden', 'star', 'advantage'].map((k) => `<div class="${k === h.deuce ? 'on' : ''}">${esc(S.deuceModes[k].label)}</div>`).join('')}</div></div>
       <div class="start"><div class="btn">${step === 'mode' && ask ? 'DOUBLE-PRESS TO CHOOSE ›' : 'DOUBLE-PRESS TO START ›'}</div><div class="howto">${howto}</div></div>

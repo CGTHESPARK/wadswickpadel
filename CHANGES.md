@@ -1,5 +1,8 @@
 # What's new
 
+## 1.3.4
+- The TV no longer shows "Match on hold"; the coach can still resume a match from the coach panel
+
 ## 1.3.3
 - Fix: the TV scoreboard not opening by itself after an update
 
