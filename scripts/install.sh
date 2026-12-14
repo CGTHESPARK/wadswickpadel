@@ -111,14 +111,15 @@ cat > "$HOME/.config/autostart/padel-kiosk.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Padel Scoreboard Kiosk
-Exec=$APP/scripts/kiosk.sh
+Exec=bash $APP/scripts/kiosk.sh
 X-GNOME-Autostart-enabled=true
 EOF
 # labwc (Raspberry Pi OS default since late 2024) — also add to its own autostart for reliability
 if [ -d /etc/xdg/labwc ] || command -v labwc >/dev/null 2>&1; then
   mkdir -p "$HOME/.config/labwc"
   touch "$HOME/.config/labwc/autostart"
-  grep -q kiosk.sh "$HOME/.config/labwc/autostart" || echo "$APP/scripts/kiosk.sh &" >> "$HOME/.config/labwc/autostart"
+  sed -i '/kiosk.sh/d' "$HOME/.config/labwc/autostart"
+  echo "bash $APP/scripts/kiosk.sh &" >> "$HOME/.config/labwc/autostart"
   rm -f "$HOME/.config/autostart/padel-kiosk.desktop"
 fi
 if command -v raspi-config >/dev/null 2>&1; then

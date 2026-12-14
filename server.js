@@ -214,6 +214,7 @@ async function applyUpdateZip(body) {
     if (pkg.name !== require('./package.json').name) throw new Error('This zip is not the Wadswick Padel scoreboard');
     fs.rmSync(path.join(src, 'data'), { recursive: true, force: true });   // never overwrite settings / results
     await run('cp', ['-a', src + '/.', ROOT + '/']);
+    for (const f of fs.readdirSync(path.join(ROOT, 'scripts'))) if (f.endsWith('.sh')) fs.chmodSync(path.join(ROOT, 'scripts', f), 0o755);   // zips can lose this
     addLog('admin', `Software updated to version ${pkg.version} - restarting`);
     return pkg.version;
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
