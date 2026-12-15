@@ -24,6 +24,8 @@
   }
   async function getJson(u) { const r = await fetch(BASE + u, { credentials: 'same-origin' }); if (r.status === 401) { showLogin(); throw new Error('auth'); } return r.json(); }
 
+  $('autoLink').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (d) api({ type: 'settings', value: { autoLink: d.dataset.v === '1' } }); });
+
   // ---------------- referee ----------------
   const CALLS = [['In', 'good'], ['Out', 'bad'], ['Let', 'info'], ['Fault', 'bad'], ['Second serve', 'info'], ['Double fault', 'bad'],
     ['Net', 'bad'], ['Not up', 'bad'], ['Over the net', 'bad'], ['Foot fault', 'bad'], ['Replay point', 'info'], ['Time', 'info']];
@@ -629,7 +631,7 @@
   // ---------------- live stream ----------------
   function render() {
     fillOnce(); if ($('swVer')) $('swVer').textContent = S.version || '–';
-    renderScore(); renderLog(); renderOverride(); renderDisplayTab(); renderButtons(); renderPeers(); renderQr(); renderQueue(); renderAds(); renderUpdate(); renderRef();
+    renderScore(); renderLog(); renderOverride(); renderDisplayTab(); renderButtons(); renderPeers(); renderQr(); renderQueue(); renderAds(); renderUpdate(); renderRef(); if (S.autoLink !== undefined) setSeg('autoLink', S.autoLink ? '1' : '0');
     setSeg('presetPick', sel.preset = S.match ? sel.preset : S.home.preset); setSeg('deucePick', S.home.deuce);
     if (!S.match) sel.deuce = S.home.deuce;
     $('deuceHint').textContent = DEUCE_HINT[S.home.deuce];

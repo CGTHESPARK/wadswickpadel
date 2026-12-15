@@ -327,7 +327,9 @@
         <div>
           <div class="card">
             <h3>Other courts</h3>
-            <p class="hint">Link the other court's Pi with <b>its</b> coach password. Then this panel can switch to it from the court menu at the top and control it fully, with no second login. Without a password you only see its score.</p>
+            <label class="lbl">Find the other court automatically</label>
+            <div class="seg" id="autoLink"><div data-v="1">On</div><div data-v="0">Off</div></div>
+            <p class="hint">Court 1 and Court 2 link to each other by themselves when both are on, using this court's coach password, so you can switch courts from the menu at the top. Keep the same coach password on both courts. If they're different, enter the other court's password below.</p>
             <div id="peerEdit"></div>
             <div class="row gap"><input id="peerName" placeholder="Court 2"><input id="peerUrl" placeholder="http://192.168.1.52:8080"></div>
             <input id="peerPw" type="password" autocomplete="new-password" placeholder="That court's coach password (to link it)">

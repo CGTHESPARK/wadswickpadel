@@ -32,6 +32,10 @@ const DEFAULT_CONFIG = {
   adminPin: '1234',
   buttonKey: crypto.randomBytes(8).toString('hex'),
   peers: [],                         // [{ name: 'Court 2', url: 'http://192.168.1.52:8080' }]
+  // The courts at the venue: each Pi links to the others by itself, so the coach panel can switch between them.
+  // The address is remembered and updated if the router hands out a new one (found by name: court2.local).
+  autoLink: true,
+  knownCourts: [{ name: 'Court 1', host: 'court1', ip: '192.168.24.198' }, { name: 'Court 2', host: 'court2', ip: '192.168.24.199' }],
   defaults: { preset: 'bo3stb', deuce: 'golden', sideChanges: 'odd', endsEveryPoints: 0 },
   // TV layout: the team nearest each side of the TV follows the change of ends, so your score is always on your side
   tv: { followEnds: true, end1Side: 'left' },
@@ -435,6 +439,28 @@ async function checkPeers() {
 }
 setTimeout(checkPeers, 1500); setInterval(checkPeers, 60000);
 
+// ---------------------------------------------------------------- linking the venue's courts automatically
+function myIps() { return Object.values(os.networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address); }
+async function autoLink() {
+  if (config.autoLink === false) return;
+  const mine = myIps(), me = os.hostname().toLowerCase();
+  let dirty = false;
+  for (const k of config.knownCourts || []) {
+    if (!k || !k.host || k.host === me || mine.includes(k.ip) || String(k.name).toLowerCase() === String(config.courtName).toLowerCase()) continue;
+    let ip = k.ip;
+    try { const r = await require('dns').promises.lookup(k.host + '.local', { family: 4 }); if (r && r.address && !mine.includes(r.address)) ip = r.address; } catch { }
+    if (ip !== k.ip) { k.ip = ip; dirty = true; }                   // remember where it is now
+    const url = 'http://' + ip + ':8080';
+    let peer = config.peers.find((p) => p.host === k.host) || config.peers.find((p) => p.url === url || p.url.includes('//' + k.host + '.local'));
+    if (!peer) { config.peers.push({ name: k.name, url, password: config.adminPin, host: k.host, auto: true }); dirty = true; continue; }
+    if (!peer.host) { peer.host = k.host; dirty = true; }
+    if (peer.auto && peer.url !== url) { delete peerTok[peer.url]; peer.url = url; dirty = true; }
+    if (!peer.password) { peer.password = config.adminPin; dirty = true; }
+  }
+  if (dirty) { saveConfig(); checkPeers(); }
+}
+setTimeout(autoLink, 3000); setInterval(autoLink, 5 * 60000);
+
 // ---------------------------------------------------------------- buttons
 const SLOT_LABELS = { end1: 'End 1', end2: 'End 2', teamA: 'Team A', teamB: 'Team B', undo: 'Undo' };
 const lastPress = {};
@@ -545,7 +571,8 @@ function publicState(full) {
     serverTime: Date.now(), version: VERSION, activityAt,
     update: full ? Object.assign({ repo: config.updates.repo, auto: config.updates.auto, newer: !!(upd.latest && newer(upd.latest, VERSION)) }, upd) : null,
     court: config.courtName, venue: config.venueName, footer: config.footer, tagline: config.tagline,
-    peers: config.peers.map((p) => ({ name: p.name, url: p.url, linked: !!p.password, status: peerStatus[p.url] || null })),
+    peers: config.peers.map((p) => ({ name: p.name, url: p.url, linked: !!p.password, auto: !!p.auto, status: peerStatus[p.url] || null })),
+    autoLink: config.autoLink !== false,
     presets: E.PRESETS.map(({ id, name, sub, rules }) => ({ id, name, sub, rules })),
     deuceModes: E.DEUCE_MODES,
     home: rt.home,
@@ -776,12 +803,16 @@ function command(c) {
         if (typeof v.play.enabled === 'boolean') config.play.enabled = v.play.enabled;
         if (typeof v.play.publicUrl === 'string') config.play.publicUrl = v.play.publicUrl.trim().slice(0, 200);
       }
-      if (typeof v.adminPin === 'string' && v.adminPin.length >= 4 && v.adminPin.length <= 64) { config.adminPin = v.adminPin; sessions = {}; }
+      if (typeof v.adminPin === 'string' && v.adminPin.length >= 4 && v.adminPin.length <= 64) {
+        for (const pe of config.peers) if (pe.auto && pe.password === config.adminPin) pe.password = v.adminPin;   // courts that share the password keep it in step
+        config.adminPin = v.adminPin; sessions = {};
+      }
+      if (typeof v.autoLink === 'boolean') { config.autoLink = v.autoLink; if (v.autoLink) setTimeout(autoLink, 50); }
       if (Array.isArray(v.peers)) {
         config.peers = v.peers.filter((p) => p && p.url).map((p) => {
           const url = String(p.url).trim().replace(/\/$/, '');
           const old = config.peers.find((x) => x.url === url) || {};
-          return { name: String(p.name || 'Court').slice(0, 30), url, password: typeof p.password === 'string' && p.password ? p.password.slice(0, 64) : old.password || '' };
+          return { name: String(p.name || 'Court').slice(0, 30), url, password: typeof p.password === 'string' && p.password ? p.password.slice(0, 64) : old.password || '', host: old.host, auto: old.auto && url === old.url };
         });
         setTimeout(checkPeers, 50);
       }

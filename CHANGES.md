@@ -1,5 +1,8 @@
 # What's new
 
+## 1.6.0
+- Court 1 (192.168.24.198) and Court 2 (192.168.24.199) now link to each other by themselves: log in to either and switch courts from the menu at the top. If the router gives a court a new address, it's found again by name
+
 ## 1.5.3
 - Ref tab: calls are now under the team buttons, Who's serving at the bottom
 - Ref tab shows whether the TV screen is connected and up to date, with a Reload the TV screen button
