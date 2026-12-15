@@ -26,6 +26,23 @@
 
   $('autoLink').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (d) api({ type: 'settings', value: { autoLink: d.dataset.v === '1' } }); });
 
+  // ---------------- sounds ----------------
+  const SND = [['point', 'Each point'], ['game', 'Game won'], ['set', 'Set won'], ['match', 'Match won'], ['changeEnds', 'Change ends'], ['call', 'Referee call'], ['undo', 'Undo']];
+  $('sndRows').innerHTML = SND.map(([k, l]) => `<div class="snd-row"><span>${l}</span><div class="seg" id="snd-${k}" data-snd="${k}">${['Off', '1', '2', '3', '4'].map((x, i) => `<div data-v="${i}">${x}</div>`).join('')}</div></div>`).join('');
+  $('sndRows').addEventListener('click', (e) => {
+    const d = e.target.closest('[data-v]'), row = e.target.closest('[data-snd]'); if (!d || !row) return;
+    const k = row.dataset.snd, v = +d.dataset.v;
+    setSeg('snd-' + k, String(v));
+    api({ type: 'sounds', sounds: { [k]: v } }).then(() => { if (v) api({ type: 'soundTest', event: k, variant: v }); });
+  });
+  $('sndVol').onchange = () => api({ type: 'sounds', sounds: { volume: +$('sndVol').value } }).then(() => { const k = SND.find(([x]) => S.sounds && +S.sounds[x]); if (k) api({ type: 'soundTest', event: k[0], variant: +S.sounds[k[0]] }); });
+  let sndFilled = false;
+  function renderSounds() {
+    if (!S.sounds) return;
+    SND.forEach(([k]) => setSeg('snd-' + k, String(+S.sounds[k] || 0)));
+    if (!sndFilled) { sndFilled = true; $('sndVol').value = S.sounds.volume == null ? 70 : S.sounds.volume; }
+  }
+
   // ---------------- referee ----------------
   const CALLS = [['In', 'good'], ['Out', 'bad'], ['Let', 'info'], ['Fault', 'bad'], ['Second serve', 'info'], ['Double fault', 'bad'],
     ['Net', 'bad'], ['Not up', 'bad'], ['Over the net', 'bad'], ['Foot fault', 'bad'], ['Replay point', 'info'], ['Time', 'info']];
@@ -631,7 +648,7 @@
   // ---------------- live stream ----------------
   function render() {
     fillOnce(); if ($('swVer')) $('swVer').textContent = S.version || '–';
-    renderScore(); renderLog(); renderOverride(); renderDisplayTab(); renderButtons(); renderPeers(); renderQr(); renderQueue(); renderAds(); renderUpdate(); renderRef(); if (S.autoLink !== undefined) setSeg('autoLink', S.autoLink ? '1' : '0');
+    renderScore(); renderLog(); renderOverride(); renderDisplayTab(); renderButtons(); renderPeers(); renderQr(); renderQueue(); renderAds(); renderUpdate(); renderRef(); renderSounds(); if (S.autoLink !== undefined) setSeg('autoLink', S.autoLink ? '1' : '0');
     setSeg('presetPick', sel.preset = S.match ? sel.preset : S.home.preset); setSeg('deucePick', S.home.deuce);
     if (!S.match) sel.deuce = S.home.deuce;
     $('deuceHint').textContent = DEUCE_HINT[S.home.deuce];

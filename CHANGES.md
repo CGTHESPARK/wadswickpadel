@@ -1,5 +1,8 @@
 # What's new
 
+## 1.7.0
+- Sounds through the TV (off by default): each point, game won, set won, match won, change of ends, referee call and undo, with four sounds to choose from for each, and a volume control (Display → Sounds)
+
 ## 1.6.0
 - Court 1 (192.168.24.198) and Court 2 (192.168.24.199) now link to each other by themselves: log in to either and switch courts from the menu at the top. If the router gives a court a new address, it's found again by name
 

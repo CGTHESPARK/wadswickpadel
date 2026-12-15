@@ -299,8 +299,18 @@
   const LOADED = Date.now();
   const hello = () => { if (!BASE) fetch('/api/display/hello', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: window.__ver || '' }) }).catch(() => {}); };
   setInterval(hello, 30000); setTimeout(hello, 1500);
+  // sounds: only the real TV plays them (not a preview in the coach panel)
+  let soundId = null;
+  function sounds() {
+    const q = S.display && S.display.sounds;
+    if (BASE || !q || q.id === soundId || !window.PadelSounds) return;
+    const first = soundId === null; soundId = q.id;
+    if (first && Date.now() + offset - q.list[0].at > 3000) return;   // don't replay an old one on load
+    q.list.forEach((x) => window.PadelSounds.play(x.k, x.v, Math.max(0, (x.at - (Date.now() + offset)) / 1000), q.volume));
+  }
   function render() {
     if (!S) return;
+    sounds();
     if (!BASE && S.display && S.display.reloadAt && S.display.reloadAt > LOADED + 2000) { location.reload(); return; }
     const d = S.display, v = S.match;
     let mode = d.screen;

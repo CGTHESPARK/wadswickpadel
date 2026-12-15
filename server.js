@@ -49,6 +49,8 @@ const DEFAULT_CONFIG = {
   play: { enabled: true, publicUrl: '' },
   // Online updates: new versions are published as GitHub releases; the Pi checks and installs them
   updates: { repo: 'CGTHESPARK/wadswickpadel', auto: false },
+  // Sounds through the TV (HDMI): for each moment 0 = off, or one of four sounds. All off by default.
+  sounds: { volume: 70, point: 0, game: 0, set: 0, match: 0, changeEnds: 0, call: 0, undo: 0 },
   // Full-screen adverts (photo or video), off by default. Shown at the moments ticked in "when".
   ads: { enabled: false, items: [], when: { game: false, changeEnds: false, set: true, match: true, homeMinutes: 0 }, imageSeconds: 10, maxVideoSeconds: 60, sound: false },     // QR code on the home screen; publicUrl e.g. https://court1.scores.wadswick.co.uk
   tagline: 'Play. Connect. Enjoy.',
@@ -138,10 +140,22 @@ function commit(next, why) {
   return true;
 }
 
+// ---------------------------------------------------------------- sounds on the TV
+const SOUND_EVENTS = ['point', 'game', 'set', 'match', 'changeEnds', 'call', 'undo'];
+function playSounds(list) {
+  const snd = config.sounds || {}, now = Date.now();
+  const out = list.map(([k, delay]) => ({ k, v: +snd[k] || 0, at: now + (delay || 0) })).filter((x) => x.v >= 1 && x.v <= 4);
+  if (!out.length) return;
+  rt.display.sounds = { list: out, volume: snd.volume == null ? 70 : snd.volume, id: crypto.randomBytes(4).toString('hex') };
+}
 function onEvent(ev) {
   if (!ev) return;
   const o = config.overlays;
   const now = Date.now();
+  // one sound for what happened (the biggest moment wins), then the change of ends just after it
+  const big = ev.type === 'match' ? 'match' : ev.type === 'set' ? 'set' : ev.type === 'game' ? 'game' : 'point';
+  const pick = config.sounds && +config.sounds[big] ? big : 'point';
+  playSounds([[pick, 0]].concat(ev.changeEnds && ev.type !== 'match' ? [['changeEnds', 1100]] : []));
   if (ev.type === 'set') rt.display.flash = { type: 'set', team: ev.team, score: ev.setScore, until: now + o.setWonSeconds * 1000, changeEnds: ev.changeEnds };
   else if (ev.type === 'match') {
     // a match from the session list: short result card, then the next match is ready
@@ -279,6 +293,7 @@ function undo(source) {
   rt.future.push(rt.match);
   rt.match = rt.history.pop();
   activityAt = Date.now();
+  playSounds([['undo', 0]]);
   rt.display.flash = null;
   addLog('score', 'Undo' + (source ? ' (' + source + ')' : ''));
   changed();
@@ -587,6 +602,7 @@ function publicState(full) {
     unassigned: Object.keys(buttonInfo).concat(flicStatus.known).filter((a, i, arr) => arr.indexOf(a) === i && !config.buttons.some((b) => b.addr === a)),
     flic: { enabled: config.flicd.enabled, connected: flicStatus.connected, error: flicStatus.error, pairing: flicStatus.pairing },
     ads: full ? config.ads : { enabled: config.ads.enabled },
+    sounds: full ? config.sounds : null,
     settings: { overlays: config.overlays, timing: config.timing, askDeuceOnCourt: config.askDeuceOnCourt, defaults: config.defaults, teamNames: config.teamNames, tv: config.tv },
     sideModes: E.SIDE_MODES,
     queue: rt.queue,
@@ -722,12 +738,25 @@ function command(c) {
     case 'coachQr': showCoachQr(); break;
     case 'adShow': if (!showAd(c.id)) return { error: 'No advert to show' }; break;
     case 'adStop': stopAd(); break;
+    case 'soundTest': {
+      if (!SOUND_EVENTS.includes(c.event)) return { error: 'Unknown sound' };
+      const v = Math.max(1, Math.min(4, +c.variant || 1));
+      rt.display.sounds = { list: [{ k: c.event, v, at: Date.now() }], volume: config.sounds.volume == null ? 70 : config.sounds.volume, id: crypto.randomBytes(4).toString('hex') };
+      changed(); break;
+    }
+    case 'sounds': {
+      const v = c.sounds || {};
+      for (const k of SOUND_EVENTS) if (v[k] !== undefined) config.sounds[k] = Math.max(0, Math.min(4, Math.round(+v[k] || 0)));
+      if (v.volume !== undefined) config.sounds.volume = Math.max(0, Math.min(100, Math.round(+v.volume || 0)));
+      saveConfig(); changed(); break;
+    }
     case 'reloadTv': d.reloadAt = Date.now(); addLog('display', 'TV screen reloaded'); changed(); break;
     case 'call': {
       // a referee's call: shown on the TV for a few seconds, changes nothing else
       const text = String(c.text || '').trim().slice(0, 30);
       if (!text) return { error: 'No call' };
       d.call = { text, tone: ['good', 'bad', 'info'].includes(c.tone) ? c.tone : 'info', at: Date.now(), until: Date.now() + (config.overlays.callSeconds || 2.5) * 1000 };
+      playSounds([['call', 0]]);
       addLog('display', 'Ref call: ' + text); changed(); break;
     }
     case 'updateCheck': return checkUpdate().then((u) => (u.error ? { error: u.error } : { ok: true, latest: u.latest, current: VERSION, newer: newer(u.latest, VERSION) }));
