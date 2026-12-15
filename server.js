@@ -610,8 +610,16 @@ function authed(req) {
   const s = t && sessions[t];
   return !!(s && s.exp > Date.now());
 }
-function clientIp(req) { return (req.socket.remoteAddress || '').replace('::ffff:', ''); }
-function isLocal(req) { const ip = clientIp(req); return ip === '127.0.0.1' || ip === '::1'; }
+// Requests that come through a tunnel or proxy (e.g. Cloudflare Tunnel) arrive from 127.0.0.1 but are from the internet:
+// they are never treated as "on this Pi", and their real address is used for rate limits.
+function viaProxy(req) { return !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.headers['cf-ray'] || req.headers['x-real-ip']); }
+function socketIp(req) { return (req.socket.remoteAddress || '').replace('::ffff:', ''); }
+function clientIp(req) {
+  const ip = socketIp(req);
+  if ((ip === '127.0.0.1' || ip === '::1') && viaProxy(req)) return String(req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0]).trim() || 'proxy';
+  return ip;
+}
+function isLocal(req) { const ip = socketIp(req); return (ip === '127.0.0.1' || ip === '::1') && !viaProxy(req); }
 
 // ---------------------------------------------------------------- http helpers
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.m4v': 'video/mp4' };

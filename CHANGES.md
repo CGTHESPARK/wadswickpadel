@@ -1,5 +1,8 @@
 # What's new
 
+## 1.5.2
+- Safe to put on the internet with a domain (Cloudflare Tunnel): visitors through the tunnel always need the coach password
+
 ## 1.5.1
 - Fix: after an update the TV now reloads itself, so new features (like referee calls) show without a restart
 - Ref tab: big, simple "Who's serving?" buttons for each player
