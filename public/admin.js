@@ -24,6 +24,26 @@
   }
   async function getJson(u) { const r = await fetch(BASE + u, { credentials: 'same-origin' }); if (r.status === 401) { showLogin(); throw new Error('auth'); } return r.json(); }
 
+  // ---------------- referee ----------------
+  const CALLS = [['In', 'good'], ['Out', 'bad'], ['Let', 'info'], ['Fault', 'bad'], ['Second serve', 'info'], ['Double fault', 'bad'],
+    ['Net', 'bad'], ['Not up', 'bad'], ['Over the net', 'bad'], ['Foot fault', 'bad'], ['Replay point', 'info'], ['Time', 'info']];
+  $('refCalls').innerHTML = CALLS.map(([t, tone]) => `<button class="ghost ${tone}" data-call="${t}" data-tone="${tone}">${t}</button>`).join('');
+  $('refCalls').addEventListener('click', (e) => { const b = e.target.closest('[data-call]'); if (b) { api({ type: 'call', text: b.dataset.call, tone: b.dataset.tone }); if (navigator.vibrate) navigator.vibrate(15); } });
+  $('refTeams').addEventListener('click', (e) => { const b = e.target.closest('[data-team]'); if (b) { api({ type: 'point', team: +b.dataset.team }); if (navigator.vibrate) navigator.vibrate(15); } });
+  $('refUndo').onclick = () => api({ type: 'undo' });
+  let refKey = '';
+  function renderRef() {
+    const v = S.match, live = v && v.status === 'playing';
+    $('refNone').classList.toggle('hidden', !!live); $('refUndo').disabled = !live;
+    // same order as the TV: each pair on their own side
+    let order = [0, 1];
+    const tv = (S.settings && S.settings.tv) || { followEnds: true, end1Side: 'left' };
+    if (live && tv.followEnds && v.ends) { const L = tv.end1Side === 'right' ? 1 - v.ends.end1 : v.ends.end1; order = [L, 1 - L]; }
+    const key = live ? JSON.stringify([order, v.teams.map((t) => t.name)]) : '';
+    if (key === refKey) return; refKey = key;
+    $('refTeams').innerHTML = live ? order.map((t) => `<button class="ref-team" data-team="${t}"><small>+1 point</small><span>${esc(v.teams[t].name)}</span></button>`).join('') : '';
+  }
+
   // ---------------- adverts ----------------
   $('adOn').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (d) api({ type: 'adSettings', ads: { enabled: d.dataset.v === '1' } }); });
   $('adFile').onchange = () => {
@@ -246,13 +266,14 @@
     $('rPts').value = v === 'timed' ? 12 : v === 'firstTo' ? 21 : 24;
     $('rDecL').classList.toggle('hidden', v !== 'total');
     $('rTypeHint').textContent = PTS_HINT[v];
+    $('rSidesL').classList.toggle('hidden', pts); $('rEndsPtsL').classList.toggle('hidden', !pts);
   });
   $('startBtn').onclick = async () => {
     if (S.match && S.match.status === 'playing' && !confirm('A match is in progress. Start a new one?')) return;
-    const rules = { deuce: sel.deuce || S.home.deuce, sideChanges: $('rSides').value === '1' };
+    const rules = { deuce: sel.deuce || S.home.deuce, sideChanges: $('rSides').value, endsEveryPoints: +$('rEndsPts').value };
     let preset = sel.preset || S.home.preset;
     if (['total', 'firstTo', 'timed'].includes(sel.rType)) {
-      Object.assign(rules, { matchType: 'points', pointsMode: sel.rType, serveEvery: +$('rServe').value, sideChanges: false });
+      Object.assign(rules, { matchType: 'points', pointsMode: sel.rType, serveEvery: +$('rServe').value, sideChanges: 'never' });
       if (sel.rType === 'timed') rules.timedMinutes = Math.max(1, +$('rPts').value || 12); else rules.pointsTarget = Math.max(1, +$('rPts').value || 24);
       if (sel.rType === 'total') rules.decidingPoint = $('rDec').value === '1';
       preset = 'custom';
@@ -305,7 +326,7 @@
       <div class="ov-sec"><span class="lbl">Ends</span><div class="btnrow"><button class="ghost" data-cmd='{"type":"override","op":"swapEnds"}'>⇄ Swap ends (now: ${name(v.ends.end1)} at End 1)</button></div></div>
       <div class="ov-sec"><span class="lbl">Rules (live)</span>
         <div class="seg" id="liveDeuce">${['golden', 'star', 'advantage'].map((k) => `<div data-v="${k}" class="${v.rules.deuce === k ? 'on' : ''}">${esc(S.deuceModes[k].label)}</div>`).join('')}</div>
-        <div class="btnrow mt"><button class="ghost" data-ovx="tbToggle">${v.tiebreak ? 'Cancel tie-break' : 'Start tie-break now'}</button><button class="ghost" data-ovx="sidesToggle">Change-ends reminders: ${v.rules.sideChanges ? 'On' : 'Off'}</button></div></div>
+        <div class="btnrow mt"><button class="ghost" data-ovx="tbToggle">${v.tiebreak ? 'Cancel tie-break' : 'Start tie-break now'}</button><button class="ghost" data-ovx="sidesToggle">Change ends: ${v.pointsMatch ? (+v.rules.endsEveryPoints ? 'every ' + v.rules.endsEveryPoints + ' points' : 'never') : esc(S.sideModes[v.rules.sideChanges === true ? 'odd' : v.rules.sideChanges === false ? 'never' : v.rules.sideChanges] || 'After odd games')} ▸</button></div></div>
       <div class="ov-sec"><span class="lbl">Match</span><div class="btnrow">
         ${v.status === 'playing' ? `<button class="ghost" data-ovx="winA">End · ${name(0)} win</button><button class="ghost" data-ovx="winB">End · ${name(1)} win</button><button class="ghost" data-ovx="winNone">End · no result</button>` : `<button class="ghost" data-ovx="resume">Resume match</button>`}
         <button class="danger" data-cmd='{"type":"home"}'>Back to mode select</button></div></div>`;
@@ -329,7 +350,10 @@
     if (x === 'partnerA') api({ type: 'override', op: 'swapPartnerOrder', team: 0 });
     if (x === 'partnerB') api({ type: 'override', op: 'swapPartnerOrder', team: 1 });
     if (x === 'tbToggle') api({ type: 'override', op: 'setTiebreak', value: !v.tiebreak, target: v.rules.tiebreakPoints });
-    if (x === 'sidesToggle') api({ type: 'override', op: 'setRules', value: { sideChanges: !v.rules.sideChanges } });
+    if (x === 'sidesToggle') {
+      if (v.pointsMatch) { const opts = [0, 4, 6, 8, 12], i = opts.indexOf(+v.rules.endsEveryPoints || 0); api({ type: 'override', op: 'setRules', value: { endsEveryPoints: opts[(i + 1) % opts.length] } }); }
+      else { const cur = v.rules.sideChanges === true ? 'odd' : v.rules.sideChanges === false ? 'never' : v.rules.sideChanges, opts = ['odd', 'set', 'never']; api({ type: 'override', op: 'setRules', value: { sideChanges: opts[(opts.indexOf(cur) + 1) % 3] } }); }
+    }
     if (x === 'winA' && confirm('End match — ' + v.teams[0].name + ' win?')) api({ type: 'override', op: 'endMatch', team: 0 });
     if (x === 'winB' && confirm('End match — ' + v.teams[1].name + ' win?')) api({ type: 'override', op: 'endMatch', team: 1 });
     if (x === 'winNone' && confirm('End match with no result?')) api({ type: 'override', op: 'endMatch', team: null });
@@ -452,13 +476,16 @@
     $('sPreset').value = S.settings.defaults.preset; $('sDeuce').value = S.settings.defaults.deuce;
     $('sSetSec').value = S.settings.overlays.setWonSeconds; $('sCeSec').value = S.settings.overlays.changeEndsSeconds; $('sMwSec').value = S.settings.overlays.matchWonSeconds / 60; $('sIdle').value = S.settings.overlays.idleResetMinutes == null ? 20 : S.settings.overlays.idleResetMinutes;
     $('tDouble').value = S.settings.timing.doubleMs; $('tHold').value = S.settings.timing.holdMs; $('tLong').value = S.settings.timing.longHoldMs || 10000; $('askDeuce').value = S.settings.askDeuceOnCourt ? '1' : '0';
-    $('rSides').value = S.settings.defaults.sideChanges === false ? '0' : '1';
+    const sm = S.settings.defaults.sideChanges; $('rSides').value = sm === false || sm === 'never' ? 'never' : sm === 'set' ? 'set' : 'odd'; $('sSides').value = $('rSides').value;
+    $('rEndsPts').value = $('sEndsPts').value = String(S.settings.defaults.endsEveryPoints || 0);
+    const tv = S.settings.tv || { followEnds: true, end1Side: 'left' }; $('sTvSides').value = tv.followEnds ? tv.end1Side : 'fixed';
   }
   $('saveSettings').onclick = () => {
     api({ type: 'settings', value: {
       courtName: $('sCourt').value, venueName: $('sVenue').value, footer: $('sFooter').value, tagline: $('sTag').value,
       teamNames: [$('sTA').value || 'Team A', $('sTB').value || 'Team B'],
-      defaults: { preset: $('sPreset').value, deuce: $('sDeuce').value },
+      defaults: { preset: $('sPreset').value, deuce: $('sDeuce').value, sideChanges: $('sSides').value, endsEveryPoints: +$('sEndsPts').value },
+      tv: $('sTvSides').value === 'fixed' ? { followEnds: false } : { followEnds: true, end1Side: $('sTvSides').value },
       overlays: { setWonSeconds: +$('sSetSec').value || 5, changeEndsSeconds: +$('sCeSec').value || 5, matchWonSeconds: Math.round((+$('sMwSec').value || 5) * 60), idleResetMinutes: Math.max(0, +$('sIdle').value || 0) },
     } });
     toast('Settings saved');
@@ -575,7 +602,7 @@
   });
   $('qLoad').onclick = async () => {
     const v = Math.max(1, +$('qVal').value || 24), mode = sel.qMode;
-    const rules = { matchType: 'points', pointsMode: mode, serveEvery: +$('qServe').value, sideChanges: false, deuce: 'golden' };
+    const rules = { matchType: 'points', pointsMode: mode, serveEvery: +$('qServe').value, sideChanges: 'never', endsEveryPoints: S.settings.defaults.endsEveryPoints || 0, deuce: 'golden' };
     if (mode === 'timed') rules.timedMinutes = v; else rules.pointsTarget = v;
     const presetName = mode === 'total' ? v + ' points' : mode === 'firstTo' ? 'First to ' + v : v + ' minutes';
     const cs = qCourts(); const msgs = [];
@@ -594,7 +621,7 @@
   // ---------------- live stream ----------------
   function render() {
     fillOnce(); if ($('swVer')) $('swVer').textContent = S.version || '–';
-    renderScore(); renderLog(); renderOverride(); renderDisplayTab(); renderButtons(); renderPeers(); renderQr(); renderQueue(); renderAds(); renderUpdate();
+    renderScore(); renderLog(); renderOverride(); renderDisplayTab(); renderButtons(); renderPeers(); renderQr(); renderQueue(); renderAds(); renderUpdate(); renderRef();
     setSeg('presetPick', sel.preset = S.match ? sel.preset : S.home.preset); setSeg('deucePick', S.home.deuce);
     if (!S.match) sel.deuce = S.home.deuce;
     $('deuceHint').textContent = DEUCE_HINT[S.home.deuce];

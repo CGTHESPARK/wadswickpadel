@@ -284,3 +284,14 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 .newmatch .qr svg { width: 100%; height: 100%; display: block; }
 .newmatch .h { font-family: var(--cond); font-weight: 800; font-size: 40px; color: var(--lime); line-height: 1; letter-spacing: 1px; }
 .newmatch .b { font-size: 21px; font-weight: 600; color: #d6dce3; margin-top: 8px; line-height: 1.35; }
+
+/* referee's call: a few seconds over the score */
+.ov.refcall { z-index: 45; display: flex; align-items: center; justify-content: center; background: rgba(5,8,11,.45); animation: fadein .2s ease; }
+.refcall-box { padding: 34px 90px 44px; border-radius: 34px; background: #0B1016; border: 6px solid var(--lime); text-align: center; box-shadow: 0 30px 120px rgba(0,0,0,.6); animation: refpop .35s cubic-bezier(.2,1.4,.4,1); }
+.refcall.bad .refcall-box { border-color: #FF6B5A; }
+.refcall.info .refcall-box { border-color: #F4F6F8; }
+.refcall-k { font-size: 30px; font-weight: 700; letter-spacing: 8px; text-transform: uppercase; color: #9AA6B2; }
+.refcall-t { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 200px; line-height: 1; text-transform: uppercase; color: #F4F6F8; margin-top: 8px; white-space: nowrap; }
+.refcall.good .refcall-t { color: var(--lime); }
+.refcall.bad .refcall-t { color: #FF8A7A; }
+@keyframes refpop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }

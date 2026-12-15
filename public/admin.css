@@ -212,3 +212,15 @@ details.adv summary { cursor: pointer; font-weight: 700; color: var(--muted); }
 .checks label { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .checks input { width: 22px; height: 22px; accent-color: var(--lime); }
 .card label.file.wide { display: flex; justify-content: center; margin-top: 14px; }
+
+/* referee tab */
+.ref-teams { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; margin-top: 6px; }
+.ref-team { height: 150px; border-radius: 18px; border: 2px solid var(--lime); background: rgba(180,227,61,.08); color: var(--text, #F4F6F8); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; font-weight: 800; font-size: 26px; text-transform: uppercase; overflow: hidden; }
+.ref-team small { font-size: 13px; letter-spacing: 2px; color: var(--lime); font-weight: 700; }
+.ref-team span { max-width: 100%; font-size: 22px; line-height: 1.1; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.ref-team:active { background: var(--lime); color: #0B1006; }
+.ref-calls { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.ref-calls button { height: 64px; font-size: 16px; font-weight: 700; padding: 0 6px; }
+.ref-calls button.good { border-color: var(--lime); color: var(--lime); }
+.ref-calls button.bad { border-color: #FF6B5A; color: #FF8A7A; }
+.tabs button { min-width: 0; }

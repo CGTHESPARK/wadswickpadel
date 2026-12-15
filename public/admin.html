@@ -40,6 +40,7 @@
 
   <nav class="tabs" id="tabs">
     <button data-tab="live" class="on"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Live</button>
+    <button data-tab="ref"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Ref</button>
     <button data-tab="match"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 6c4 3 4 9 0 12M19 6c-4 3-4 9 0 12"/></svg>Match</button>
     <button data-tab="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Matches</button>
     <button data-tab="screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Display</button>
@@ -81,6 +82,19 @@
     </section>
 
     <!-- ---------- MATCH ---------- -->
+    <section data-pane="ref" class="pane">
+      <div class="card">
+        <h3>Referee</h3>
+        <p class="hint" id="refNone">No match is being played on this court.</p>
+        <div class="ref-teams" id="refTeams"></div>
+        <button class="ghost wide mt" id="refUndo">↶ Undo last point</button>
+      </div>
+      <div class="card">
+        <h3>Calls</h3>
+        <p class="hint">Shows on the TV for a few seconds. The score doesn't change.</p>
+        <div class="ref-calls" id="refCalls"></div>
+      </div>
+    </section>
     <section data-pane="match" class="pane">
       <div class="grid2">
         <div class="card">
@@ -112,9 +126,12 @@
               <label>Tie-break at games-all<select id="rTb"><option value="">Mode default</option><option value="1">Yes</option><option value="0">No (win by 2)</option></select></label>
               <label>Tie-break to<select id="rTbPts"><option value="">Mode default</option><option>7</option><option>10</option><option>5</option></select></label>
               <label>Deciding set<select id="rFinal"><option value="">Mode default</option><option value="full">Full set (tie-break)</option><option value="advantageSet">Full set, no tie-break</option><option value="superTiebreak">Super tie-break to 10</option><option value="matchTiebreak">Tie-break to 7</option></select></label>
-              <label>Change ends<select id="rSides"><option value="1">FIP (odd games, every 6 TB points)</option><option value="0">Off (no reminders)</option></select></label>
             </div>
           </details>
+          <div class="formgrid mt">
+            <label id="rSidesL">Change ends<select id="rSides"><option value="odd">After odd games (FIP)</option><option value="set">After each set</option><option value="never">Never</option></select></label>
+            <label id="rEndsPtsL" class="hidden">Change ends<select id="rEndsPts"><option value="0">Never</option><option value="4">Every 4 points</option><option value="6">Every 6 points</option><option value="8">Every 8 points</option><option value="12">Every 12 points</option></select></label>
+          </div>
           <button class="primary wide mt" id="startBtn">Start match ›</button>
           <button class="ghost wide mt" data-cmd='{"type":"home"}' id="homeBtn">Show mode-select screen on TV</button>
         </div>
@@ -287,6 +304,9 @@
             <label>Default team B name<input id="sTB"></label>
             <label>Default game mode<select id="sPreset"></select></label>
             <label>Default 40–40 rule<select id="sDeuce"><option value="golden">Golden Point</option><option value="star">Star Point</option><option value="advantage">Advantage</option></select></label>
+            <label>Default change of ends<select id="sSides"><option value="odd">After odd games (FIP)</option><option value="set">After each set</option><option value="never">Never</option></select></label>
+            <label>Points matches: change ends<select id="sEndsPts"><option value="0">Never</option><option value="4">Every 4 points</option><option value="6">Every 6 points</option><option value="8">Every 8 points</option><option value="12">Every 12 points</option></select></label>
+            <label>TV sides<select id="sTvSides"><option value="left">Follow the ends (End 1 on the left of the TV)</option><option value="right">Follow the ends (End 1 on the right of the TV)</option><option value="fixed">Fixed (Team 1 always on the left)</option></select></label>
             <label>"Set won" screen (seconds)<input id="sSetSec" type="number" min="2" max="60"></label>
             <label>"Change ends" screen (seconds)<input id="sCeSec" type="number" min="2" max="60"></label>
             <label>"Match won" screen, then home (minutes)<input id="sMwSec" type="number" min="0.5" max="120" step="0.5"></label>

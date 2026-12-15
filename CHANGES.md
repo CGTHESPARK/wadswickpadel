@@ -1,5 +1,11 @@
 # What's new
 
+## 1.5.0
+- Choose how often to change ends when setting up a match (after odd games, after each set, never; points matches every few points), on the coach panel and the players' phone
+- The TV swaps sides at each change of ends, so each pair's score stays on their side of the court, and the buttons follow (set which side of the TV End 1 is in Settings)
+- New Ref tab: tap a team to give them a point, and tap a call (In, Out, Let, Fault, Second serve and more) to show it on the TV for a few seconds
+- Fix: changing who serves now sticks in points matches (Americano), instead of jumping back on the next point
+
 ## 1.4.0
 - A match left with no points for 20 minutes goes back to the home screen by itself (change or switch off in Settings); the coach can still resume it
 - After 3 minutes without a point, the scoreboard shows "New match? Hold any button for 1 second, or scan" with a QR code

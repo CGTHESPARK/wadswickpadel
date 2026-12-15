@@ -152,6 +152,7 @@
       $('pp').querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === sel.preset));
       $('dp').querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x.dataset.v === sel.deuce));
       $('dh').textContent = HINT[sel.deuce];
+      fillEnds();
     }
   }
 
@@ -169,18 +170,29 @@
     $('setup').innerHTML = `<h3 style="margin:18px 4px 6px">Or set up with your names</h3>
       <div class="card"><h3>Game mode</h3><div class="presets" id="pp">${S.presets.map((p) => `<div data-v="${p.id}" class="${p.id === sel.preset ? 'on' : ''}"><b>${esc(p.name)}</b><span>${esc((info.presets.find((x) => x.id === p.id) || {}).sub || '')}</span></div>`).join('')}</div>
         <label class="lbl">At 40–40</label><div class="seg" id="dp">${['golden', 'star', 'advantage'].map((k) => `<div data-v="${k}" class="${k === sel.deuce ? 'on' : ''}">${esc(S.deuceModes[k].label)}</div>`).join('')}</div>
-        <p class="hint" id="dh">${HINT[sel.deuce]}</p></div>
+        <p class="hint" id="dh">${HINT[sel.deuce]}</p>
+        <label class="lbl">Change ends</label><div class="seg" id="ce"></div></div>
       ${team(0, 'a')}${team(1, 'b')}
       <div class="card"><h3>First to serve</h3><div class="seg" id="fs"><div data-v="0" class="${sel.first === 0 ? 'on' : ''}" id="fs0">Team 1</div><div data-v="1" class="${sel.first === 1 ? 'on' : ''}" id="fs1">Team 2</div></div>
         <p class="hint">Team 1 starts at the End 1 buttons, Team 2 at End 2.</p></div>
       <button class="primary wide" id="go" style="height:60px;font-size:24px">Start match ›</button>
       <p class="hint center">Everything you pick shows on the court TV as you go.</p>`;
     const pick = (id, key, after) => $(id).addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (!d) return; $(id).querySelectorAll('[data-v]').forEach((x) => x.classList.toggle('on', x === d)); sel[key] = key === 'first' ? +d.dataset.v : d.dataset.v; if (after) after(); changedForm(); });
-    pick('pp', 'preset'); pick('dp', 'deuce', () => ($('dh').textContent = HINT[sel.deuce])); pick('fs', 'first');
+    pick('pp', 'preset', fillEnds); pick('dp', 'deuce', () => ($('dh').textContent = HINT[sel.deuce])); pick('fs', 'first'); pick('ce', 'ends');
+    fillEnds();
     const syncNames = () => { $('fs0').textContent = $('n0').value.trim() || 'Team 1'; $('fs1').textContent = $('n1').value.trim() || 'Team 2'; };
     ['n0', 'n1', 'p0a', 'p0b', 'p1a', 'p1b'].forEach((k) => ($(k).oninput = () => { syncNames(); changedForm(); }));
     syncNames();
     $('go').onclick = start;
+  }
+  // how often to change ends: games matches by games, points matches by points
+  function isPoints(id) { const p = S.presets.find((x) => x.id === id); return !!(p && p.rules && p.rules.matchType === 'points'); }
+  function fillEnds() {
+    const d = S.settings && S.settings.defaults || {}, pts = isPoints(sel.preset);
+    const opts = pts ? [['0', 'Never'], ['6', 'Every 6 points'], ['8', 'Every 8 points']] : [['odd', 'Odd games'], ['set', 'Each set'], ['never', 'Never']];
+    const def = pts ? String(d.endsEveryPoints || 0) : (d.sideChanges === 'set' || d.sideChanges === 'never' ? d.sideChanges : 'odd');
+    if (!opts.some(([v]) => v === sel.ends)) sel.ends = opts.some(([v]) => v === def) ? def : opts[0][0];
+    $('ce').innerHTML = opts.map(([v, l]) => `<div data-v="${v}" class="${v === sel.ends ? 'on' : ''}">${l}</div>`).join('');
   }
   const teamsNow = () => [0, 1].map((i) => ({ name: $('n' + i).value.trim(), players: [$('p' + i + 'a').value.trim(), $('p' + i + 'b').value.trim()] }));
   let draftT = null;
@@ -195,7 +207,8 @@
     const teams = teamsNow();
     store.set('teams', teams);
     $('go').disabled = true;
-    const j = await post('/api/play/start', { code, token, preset: sel.preset, deuce: sel.deuce, firstServer: sel.first, teams });
+    const ends = isPoints(sel.preset) ? { endsPts: +sel.ends } : { sides: sel.ends };
+    const j = await post('/api/play/start', Object.assign({ code, token, preset: sel.preset, deuce: sel.deuce, firstServer: sel.first, teams }, ends));
     if (!j.ok) { $('go').disabled = false; return toast(j.error || 'Could not start the match'); }
     if (j.token) { token = j.token; store.set('remote', token); }
     window.scrollTo({ top: 0, behavior: 'smooth' });

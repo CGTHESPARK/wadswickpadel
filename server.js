@@ -32,12 +32,14 @@ const DEFAULT_CONFIG = {
   adminPin: '1234',
   buttonKey: crypto.randomBytes(8).toString('hex'),
   peers: [],                         // [{ name: 'Court 2', url: 'http://192.168.1.52:8080' }]
-  defaults: { preset: 'bo3stb', deuce: 'golden', sideChanges: true },
+  defaults: { preset: 'bo3stb', deuce: 'golden', sideChanges: 'odd', endsEveryPoints: 0 },
+  // TV layout: the team nearest each side of the TV follows the change of ends, so your score is always on your side
+  tv: { followEnds: true, end1Side: 'left' },
   teamNames: ['Team A', 'Team B'],
   buttons: [],                       // [{ addr, slot: 'end1'|'end2'|'teamA'|'teamB'|'undo', label }]
   timing: { doubleMs: 600, holdMs: 1000, longHoldMs: 10000 },  // long hold shows the coach-login QR code   // double-press window and hold time for the Flic buttons
   askDeuceOnCourt: true,                      // on the mode-select screen, ask for the 40-40 rule after the game mode
-  overlays: { setWonSeconds: 5, matchWonSeconds: 300, changeEndsSeconds: 5, idleResetMinutes: 20 },   // idle: a match left with no points scored goes back to the home screen   // pop-up screens clear themselves after these
+  overlays: { setWonSeconds: 5, matchWonSeconds: 300, changeEndsSeconds: 5, idleResetMinutes: 20, callSeconds: 2.5 },   // idle: a match left with no points scored goes back to the home screen   // pop-up screens clear themselves after these
   flicd: { enabled: true, host: '127.0.0.1', port: 5551 },
   footer: '@WADSWICKPADEL  ·  WADSWICK.CO.UK',
   play: { enabled: true, publicUrl: '' },
@@ -324,7 +326,7 @@ function showCoachQr() {
 
 function startMatch(opts = {}) {
   const preset = opts.preset || rt.home.preset;
-  const rules = Object.assign({ deuce: rt.home.deuce, sideChanges: config.defaults.sideChanges }, opts.rules || {});
+  const rules = Object.assign({ deuce: rt.home.deuce, sideChanges: config.defaults.sideChanges, endsEveryPoints: config.defaults.endsEveryPoints || 0 }, opts.rules || {});
   const teams = opts.teams || [{ name: config.teamNames[0] }, { name: config.teamNames[1] }];
   if (rt.match && rt.match.status === 'playing') rt.history.push(rt.match);
   rt.match = E.newMatch({ preset, rules, teams, firstServer: opts.firstServer, startEnds: opts.startEnds, presetName: opts.presetName });
@@ -557,7 +559,8 @@ function publicState(full) {
     unassigned: Object.keys(buttonInfo).concat(flicStatus.known).filter((a, i, arr) => arr.indexOf(a) === i && !config.buttons.some((b) => b.addr === a)),
     flic: { enabled: config.flicd.enabled, connected: flicStatus.connected, error: flicStatus.error, pairing: flicStatus.pairing },
     ads: full ? config.ads : { enabled: config.ads.enabled },
-    settings: { overlays: config.overlays, timing: config.timing, askDeuceOnCourt: config.askDeuceOnCourt, defaults: config.defaults, teamNames: config.teamNames },
+    settings: { overlays: config.overlays, timing: config.timing, askDeuceOnCourt: config.askDeuceOnCourt, defaults: config.defaults, teamNames: config.teamNames, tv: config.tv },
+    sideModes: E.SIDE_MODES,
     queue: rt.queue,
     parked: rt.parked ? { at: rt.parked.at, teams: rt.parked.match.teams, view: E.view(rt.parked.match) } : null,
     log: log.slice(0, 40),
@@ -576,6 +579,7 @@ setInterval(() => {
   const msg = rt.display.message;
   if (msg && msg.until && msg.until < Date.now()) { rt.display.message = null; changed(); }
   if (rt.display.ad && rt.display.ad.until < Date.now()) { rt.display.ad = null; changed(); }
+  if (rt.display.call && rt.display.call.until < Date.now()) { rt.display.call = null; changed(); }
   // a match left behind by the last booking (no points for a while) goes back to the home screen
   const idleMin = config.overlays.idleResetMinutes || 0;
   if (idleMin > 0 && rt.match && rt.match.status === 'playing' && !rt.match.endsAt && Date.now() - activityAt > idleMin * 60000) {
@@ -682,6 +686,13 @@ function command(c) {
     case 'coachQr': showCoachQr(); break;
     case 'adShow': if (!showAd(c.id)) return { error: 'No advert to show' }; break;
     case 'adStop': stopAd(); break;
+    case 'call': {
+      // a referee's call: shown on the TV for a few seconds, changes nothing else
+      const text = String(c.text || '').trim().slice(0, 30);
+      if (!text) return { error: 'No call' };
+      d.call = { text, tone: ['good', 'bad', 'info'].includes(c.tone) ? c.tone : 'info', at: Date.now(), until: Date.now() + (config.overlays.callSeconds || 2.5) * 1000 };
+      addLog('display', 'Ref call: ' + text); changed(); break;
+    }
     case 'updateCheck': return checkUpdate().then((u) => (u.error ? { error: u.error } : { ok: true, latest: u.latest, current: VERSION, newer: newer(u.latest, VERSION) }));
     case 'updateInstall': return installOnlineUpdate('coach').then((v) => ({ ok: true, version: v })).catch((e) => ({ error: e.message }));
     case 'updateSettings':
@@ -774,6 +785,9 @@ function command(c) {
       }
       if (typeof v.askDeuceOnCourt === 'boolean') config.askDeuceOnCourt = v.askDeuceOnCourt;
       if (v.defaults) config.defaults = Object.assign(config.defaults, v.defaults);
+      if (v.defaults && !['odd', 'set', 'never'].includes(config.defaults.sideChanges)) config.defaults.sideChanges = config.defaults.sideChanges === false ? 'never' : 'odd';
+      if (v.defaults) config.defaults.endsEveryPoints = Math.max(0, Math.min(100, +config.defaults.endsEveryPoints || 0));
+      if (v.tv) { if (typeof v.tv.followEnds === 'boolean') config.tv.followEnds = v.tv.followEnds; if (v.tv.end1Side === 'left' || v.tv.end1Side === 'right') config.tv.end1Side = v.tv.end1Side; }
       if (Array.isArray(v.teamNames)) config.teamNames = v.teamNames.slice(0, 2).map((x) => String(x).slice(0, 24));
       saveConfig(); changed(); break;
     }
@@ -895,7 +909,10 @@ const server = http.createServer(async (req, res) => {
       const preset = E.PRESETS.some((x) => x.id === b.preset) ? b.preset : rt.home.preset;
       const deuce = E.DEUCE_MODES[b.deuce] ? b.deuce : rt.home.deuce;
       rt.home.preset = preset; rt.home.deuce = deuce;
-      startMatch({ preset, rules: { deuce }, teams, firstServer: b.firstServer === 1 ? 1 : 0 });
+      const sideRules = {};
+      if (['odd', 'set', 'never'].includes(b.sides)) sideRules.sideChanges = b.sides;
+      if (b.endsPts !== undefined) sideRules.endsEveryPoints = Math.max(0, Math.min(100, +b.endsPts || 0));
+      startMatch({ preset, rules: Object.assign({ deuce }, sideRules), teams, firstServer: b.firstServer === 1 ? 1 : 0 });
       addLog('match', `Match set up by players via QR (${teams[0].name} v ${teams[1].name})`);
       return send(res, 200, { ok: true, token: remoteOk(b.token) ? b.token : newRemote() });
     }

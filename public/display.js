@@ -66,15 +66,24 @@
     (v.situation || []).slice(0, 2).forEach((s) => out.push(`<div class="pill ghost">${esc(s.label)}${s.team != null ? ' · ' + esc(v.teams[s.team].name) : ''}</div>`));
     return out.slice(0, 2).join('');
   }
+  // which team is shown on the left: follows the change of ends, so each pair's score stays on their side of the court
+  function sidesOf(v) {
+    const tv = (S.settings && S.settings.tv) || { followEnds: true, end1Side: 'left' };
+    if (!tv.followEnds || !v.ends) return [0, 1];
+    const L = tv.end1Side === 'right' ? 1 - v.ends.end1 : v.ends.end1;
+    return [L, 1 - L];
+  }
   function setRow(v) {
+    const [L, R] = sidesOf(v);
     const cols = v.sets.map((s, i) => ({ h: s.superTb ? 'STB' : s.tbOnly ? 'TB' : 'SET ' + (i + 1), a: s.superTb || s.tbOnly ? (s.tb || s.games)[0] : s.games[0], b: s.superTb || s.tbOnly ? (s.tb || s.games)[1] : s.games[1], tb: s.superTb || s.tbOnly ? null : s.tb, w: s.winner }));
     if (v.status === 'playing' && !(v.tiebreak && (v.tiebreak.kind === 'super' || v.tiebreak.kind === 'match' || v.tiebreak.kind === 'only'))) cols.push({ h: 'SET ' + (v.sets.length + 1), a: v.games[0], b: v.games[1], now: true });
     if (v.status === 'playing' && v.tiebreak && v.tiebreak.kind !== 'set') cols.push({ h: v.tiebreak.kind === 'only' ? 'TB' : 'STB', a: v.points[0], b: v.points[1], now: true });
     if (!cols.length) return '';
     const shown = cols.slice(-6);
     const minTb = (s, t) => (s.tb ? `<sup>${Math.min(s.tb[0], s.tb[1])}</sup>` : '');
-    return `<div class="setrow"><div class="names"><div>${esc(v.teams[0].name)}</div><div>${esc(v.teams[1].name)}</div></div>` +
-      shown.map((c) => `<div class="col${c.now ? ' now' : ''}"><div class="h">${c.h}</div><div class="${c.w === 0 ? 'w' : ''}">${c.a}${c.tb && c.w === 1 ? minTb(c) : ''}</div><div class="${c.w === 1 ? 'w' : ''}">${c.b}${c.tb && c.w === 0 ? minTb(c) : ''}</div></div>`).join('') + '</div>';
+    const cell = (c, t) => `<div class="${c.w === t ? 'w' : ''}">${t === 0 ? c.a : c.b}${c.tb && c.w === 1 - t ? minTb(c) : ''}</div>`;
+    return `<div class="setrow"><div class="names"><div>${esc(v.teams[L].name)}</div><div>${esc(v.teams[R].name)}</div></div>` +
+      shown.map((c) => `<div class="col${c.now ? ' now' : ''}"><div class="h">${c.h}</div>${cell(c, L)}${cell(c, R)}</div>`).join('') + '</div>';
   }
   function topbar(v) {
     const deuce = v && !v.pointsMatch ? S.deuceModes[v.rules.deuce].label : '';
@@ -94,7 +103,7 @@
   }
 
   function scoreScreen(v) {
-    const srv = v.server.team;
+    const srv = v.server.team, [L, R] = sidesOf(v);
     const team = (t) => {
       const tm = v.teams[t];
       const pl = tm.players.filter(Boolean);
@@ -109,14 +118,14 @@
       </div>`;
     };
     return topbar(v) + `<div class="score">
-        ${team(0)}
+        ${team(L)}
         <div class="centre">${v.pointsMatch ? pointsCentre(v) : `
           <div class="lbl">SETS</div>
-          <div class="sets"><span data-k="s0">${v.setsWon[0]}</span><i></i><span data-k="s1">${v.setsWon[1]}</span></div>
-          ${(v.tiebreak && v.tiebreak.kind !== 'set') || v.status === 'finished' ? '' : `<div class="games-box"><div class="lbl">GAMES</div><div class="games"><span data-k="g0">${v.games[0]}</span><em>–</em><span data-k="g1">${v.games[1]}</span></div></div>`}`}
+          <div class="sets"><span data-k="s${L}">${v.setsWon[L]}</span><i></i><span data-k="s${R}">${v.setsWon[R]}</span></div>
+          ${(v.tiebreak && v.tiebreak.kind !== 'set') || v.status === 'finished' ? '' : `<div class="games-box"><div class="lbl">GAMES</div><div class="games"><span data-k="g${L}">${v.games[L]}</span><em>–</em><span data-k="g${R}">${v.games[R]}</span></div></div>`}`}
           <div class="vline"></div>
         </div>
-        ${team(1)}
+        ${team(R)}
       </div>
       <div class="status">${statusPills(v)}</div>
       ${v.pointsMatch ? '' : setRow(v)}
@@ -229,6 +238,7 @@
         <div class="coach-qr">${qrSvg(f.url)}</div><div class="meta">Scan, then enter the coach password</div><div class="meta small-url">${esc(f.url)}</div>
         <div class="meta" data-until="${f.until}" data-prefix="Closes in "></div></div>` };
     }
+    if (d.call) return { key: 'call' + d.call.at, html: `<div class="ov refcall ${esc(d.call.tone)}"><div class="refcall-box"><div class="refcall-k">Referee</div><div class="refcall-t">${esc(d.call.text)}</div></div></div>` };
     const ad = d.ad;
     if (ad) {
       const src = esc(ad.url.startsWith('/uploads/') ? BASE + ad.url : ad.url);
