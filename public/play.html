@@ -111,7 +111,7 @@
   // ---- live: mirror what the TV shows, label the buttons
   function stream() {
     const es = new EventSource('/api/stream');
-    es.onmessage = (e) => { S = JSON.parse(e.data); renderLive(); };
+    es.onmessage = (e) => { S = JSON.parse(e.data); if (S.version) { if (!window.__ver) window.__ver = S.version; else if (S.version !== window.__ver) { location.reload(); return; } } renderLive(); };
     es.onerror = () => { $('tv').innerHTML = '<div class="k">Reconnecting…</div>'; };
   }
   const presetName = (id) => ((S.presets.find((p) => p.id === id) || {}).name || '');

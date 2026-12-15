@@ -1,5 +1,10 @@
 # What's new
 
+## 1.5.1
+- Fix: after an update the TV now reloads itself, so new features (like referee calls) show without a restart
+- Ref tab: big, simple "Who's serving?" buttons for each player
+- The home screen no longer shows the last match's score
+
 ## 1.5.0
 - Choose how often to change ends when setting up a match (after odd games, after each set, never; points matches every few points), on the coach panel and the players' phone
 - The TV swaps sides at each change of ends, so each pair's score stays on their side of the court, and the buttons follow (set which side of the TV End 1 is in Settings)

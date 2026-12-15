@@ -224,3 +224,10 @@ details.adv summary { cursor: pointer; font-weight: 700; color: var(--muted); }
 .ref-calls button.good { border-color: var(--lime); color: var(--lime); }
 .ref-calls button.bad { border-color: #FF6B5A; color: #FF8A7A; }
 .tabs button { min-width: 0; }
+
+.ref-serve { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+.ref-serve .col { display: grid; gap: 10px; align-content: start; }
+.ref-serve .tn { font-size: 13px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-serve button { height: 64px; font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; }
+.ref-serve button.on { background: var(--lime); color: #0B1006; border-color: var(--lime); }
+.ref-serve button.on::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: #0B1006; flex: none; }

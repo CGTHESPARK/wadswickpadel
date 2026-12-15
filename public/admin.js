@@ -31,16 +31,19 @@
   $('refCalls').addEventListener('click', (e) => { const b = e.target.closest('[data-call]'); if (b) { api({ type: 'call', text: b.dataset.call, tone: b.dataset.tone }); if (navigator.vibrate) navigator.vibrate(15); } });
   $('refTeams').addEventListener('click', (e) => { const b = e.target.closest('[data-team]'); if (b) { api({ type: 'point', team: +b.dataset.team }); if (navigator.vibrate) navigator.vibrate(15); } });
   $('refUndo').onclick = () => api({ type: 'undo' });
+  $('refServe').addEventListener('click', (e) => { const b = e.target.closest('[data-rs]'); if (!b) return; const [t, p] = b.dataset.rs.split(':').map(Number); api({ type: 'override', op: 'setServer', team: t, player: p }); if (navigator.vibrate) navigator.vibrate(15); });
   let refKey = '';
   function renderRef() {
     const v = S.match, live = v && v.status === 'playing';
-    $('refNone').classList.toggle('hidden', !!live); $('refUndo').disabled = !live;
+    $('refNone').classList.toggle('hidden', !!live); $('refUndo').disabled = !live; $('refServeCard').classList.toggle('hidden', !live);
     // same order as the TV: each pair on their own side
     let order = [0, 1];
     const tv = (S.settings && S.settings.tv) || { followEnds: true, end1Side: 'left' };
     if (live && tv.followEnds && v.ends) { const L = tv.end1Side === 'right' ? 1 - v.ends.end1 : v.ends.end1; order = [L, 1 - L]; }
-    const key = live ? JSON.stringify([order, v.teams.map((t) => t.name)]) : '';
+    const key = live ? JSON.stringify([order, v.teams, v.server]) : '';
     if (key === refKey) return; refKey = key;
+    $('refServe').innerHTML = live ? order.map((t) => `<div class="col"><div class="tn">${esc(v.teams[t].name)}</div>` + [0, 1].map((p) =>
+      `<button class="${v.server.team === t && v.server.player === p ? 'on' : 'ghost'}" data-rs="${t}:${p}">${esc(v.teams[t].players[p] || 'Player ' + (p + 1))}</button>`).join('') + '</div>').join('') : '';
     $('refTeams').innerHTML = live ? order.map((t) => `<button class="ref-team" data-team="${t}"><small>+1 point</small><span>${esc(v.teams[t].name)}</span></button>`).join('') : '';
   }
 
@@ -630,7 +633,7 @@
   function connect() {
     if (es) es.close();
     es = new EventSource(BASE + '/api/stream');
-    es.onmessage = (e) => { S = JSON.parse(e.data); if (!BASE) LOCAL = S; offset = S.serverTime - Date.now(); $('liveDot').className = 'dot ok'; $('liveTxt').textContent = 'Live'; render(); };
+    es.onmessage = (e) => { S = JSON.parse(e.data); if (!BASE && S.version) { if (!window.__ver) window.__ver = S.version; else if (S.version !== window.__ver) { location.reload(); return; } } if (!BASE) LOCAL = S; offset = S.serverTime - Date.now(); $('liveDot').className = 'dot ok'; $('liveTxt').textContent = 'Live'; render(); };
     es.onerror = () => { $('liveDot').className = 'dot bad'; $('liveTxt').textContent = 'Reconnecting…'; };
   }
   async function start() {
