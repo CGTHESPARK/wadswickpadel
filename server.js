@@ -554,6 +554,7 @@ function publicState(full) {
     rulesText: rt.match ? E.describeRules(rt.match.rules) : null,
     canUndo: rt.history.length > 0, canRedo: rt.future.length > 0,
     display: rt.display,
+    tvScreen: full ? (rt.tvScreen || null) : null,
     lastResult: rt.lastResult,
     buttons: config.buttons.map((b) => Object.assign({}, b, buttonInfo[b.addr] || {})),
     unassigned: Object.keys(buttonInfo).concat(flicStatus.known).filter((a, i, arr) => arr.indexOf(a) === i && !config.buttons.some((b) => b.addr === a)),
@@ -694,6 +695,7 @@ function command(c) {
     case 'coachQr': showCoachQr(); break;
     case 'adShow': if (!showAd(c.id)) return { error: 'No advert to show' }; break;
     case 'adStop': stopAd(); break;
+    case 'reloadTv': d.reloadAt = Date.now(); addLog('display', 'TV screen reloaded'); changed(); break;
     case 'call': {
       // a referee's call: shown on the TV for a few seconds, changes nothing else
       const text = String(c.text || '').trim().slice(0, 30);
@@ -923,6 +925,12 @@ const server = http.createServer(async (req, res) => {
       startMatch({ preset, rules: Object.assign({ deuce }, sideRules), teams, firstServer: b.firstServer === 1 ? 1 : 0 });
       addLog('match', `Match set up by players via QR (${teams[0].name} v ${teams[1].name})`);
       return send(res, 200, { ok: true, token: remoteOk(b.token) ? b.token : newRemote() });
+    }
+    // the TV screen checks in, so the coach panel can tell whether it's connected and up to date
+    if (p === '/api/display/hello' && req.method === 'POST') {
+      const b = await readJson(req);
+      if (isLocal(req)) { const was = rt.tvScreen && rt.tvScreen.version; rt.tvScreen = { version: String(b.version || '').slice(0, 20), at: Date.now() }; if (was !== rt.tvScreen.version) changed(); }
+      return send(res, 200, { ok: true });
     }
     if (p === '/api/ad/done' && req.method === 'POST') {
       const b = await readJson(req);

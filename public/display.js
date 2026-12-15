@@ -295,8 +295,13 @@
   // ---------- main render ----------
   let wasIdle = false;
   setInterval(() => { const i = !!(S && idleLong()); if (i !== wasIdle) { wasIdle = i; render(); } }, 10000);
+  // check in with the scoreboard every 30 s, and reload when the coach asks (or after an update)
+  const LOADED = Date.now();
+  const hello = () => { if (!BASE) fetch('/api/display/hello', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: window.__ver || '' }) }).catch(() => {}); };
+  setInterval(hello, 30000); setTimeout(hello, 1500);
   function render() {
     if (!S) return;
+    if (!BASE && S.display && S.display.reloadAt && S.display.reloadAt > LOADED + 2000) { location.reload(); return; }
     const d = S.display, v = S.match;
     let mode = d.screen;
     if (mode === 'auto') mode = v ? 'score' : 'home';

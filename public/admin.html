@@ -89,15 +89,20 @@
         <div class="ref-teams" id="refTeams"></div>
         <button class="ghost wide mt" id="refUndo">↶ Undo last point</button>
       </div>
+      <div class="card">
+        <h3>Calls</h3>
+        <p class="hint">Shows on the TV for a few seconds. The score doesn't change.</p>
+        <div class="ref-calls" id="refCalls"></div>
+      </div>
       <div class="card" id="refServeCard">
         <h3>Who's serving?</h3>
         <p class="hint">Tap the player who should be serving now. The order carries on from them.</p>
         <div class="ref-serve" id="refServe"></div>
       </div>
       <div class="card">
-        <h3>Calls</h3>
-        <p class="hint">Shows on the TV for a few seconds. The score doesn't change.</p>
-        <div class="ref-calls" id="refCalls"></div>
+        <h3>TV screen</h3>
+        <p class="hint" id="tvStatus">Checking…</p>
+        <button class="ghost wide" data-cmd='{"type":"reloadTv"}'>Reload the TV screen</button>
       </div>
     </section>
     <section data-pane="match" class="pane">

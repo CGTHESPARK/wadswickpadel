@@ -1,5 +1,9 @@
 # What's new
 
+## 1.5.3
+- Ref tab: calls are now under the team buttons, Who's serving at the bottom
+- Ref tab shows whether the TV screen is connected and up to date, with a Reload the TV screen button
+
 ## 1.5.2
 - Safe to put on the internet with a domain (Cloudflare Tunnel): visitors through the tunnel always need the coach password
 

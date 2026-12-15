@@ -35,6 +35,11 @@
   let refKey = '';
   function renderRef() {
     const v = S.match, live = v && v.status === 'playing';
+    const tvs = S.tvScreen, now = Date.now() + offset;
+    $('tvStatus').innerHTML = !tvs || now - tvs.at > 75000
+      ? '<span style="color:#ff8a7a">The TV screen hasn\'t checked in.</span> It may be running an older version: unplug the Pi and plug it back in once.'
+      : tvs.version !== S.version ? '<span style="color:#ff8a7a">The TV screen is on an older version (' + esc(tvs.version || '?') + ').</span> Tap Reload below.'
+      : 'Connected and up to date (version ' + esc(tvs.version) + ').';
     $('refNone').classList.toggle('hidden', !!live); $('refUndo').disabled = !live; $('refServeCard').classList.toggle('hidden', !live);
     // same order as the TV: each pair on their own side
     let order = [0, 1];
