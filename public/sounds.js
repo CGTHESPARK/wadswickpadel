@@ -4,7 +4,11 @@
   'use strict';
   let ac = null, master = null;
   function ctx() {
-    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain(); master.connect(ac.destination); }
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); master = ac.createGain();
+      const lim = ac.createDynamicsCompressor();             // limiter: lets the boost go loud without distorting
+      lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12;
+      const out = ac.createGain(); out.gain.value = 1.6;   // make-up gain after the limiter
+      master.connect(lim); lim.connect(out); out.connect(ac.destination); }
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     return ac;
   }
@@ -80,7 +84,8 @@
   window.PadelSounds = {
     play(event, variant, when, volume) {
       const a = ctx(); if (!a || !S[event] || !S[event][variant]) return;
-      master.gain.setValueAtTime(Math.max(0, Math.min(1, (volume == null ? 70 : volume) / 100)), a.currentTime);
+      const v = Math.max(0, Math.min(200, volume == null ? 70 : volume)) / 100;   // 100 = normal, 200 = max boost
+      master.gain.setValueAtTime(v <= 1 ? v : 1 + (v - 1) * 5, a.currentTime);   // up to 6x on the boost end
       S[event][variant](a.currentTime + Math.max(0, when || 0) + 0.02);
     },
     unlock() { ctx(); },

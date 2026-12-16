@@ -35,12 +35,13 @@
     setSeg('snd-' + k, String(v));
     api({ type: 'sounds', sounds: { [k]: v } }).then(() => { if (v) api({ type: 'soundTest', event: k, variant: v }); });
   });
+  $('sndVol').oninput = () => { $('sndVolTxt').textContent = $('sndVol').value + '%' + (+$('sndVol').value > 100 ? ' (boost)' : ''); };
   $('sndVol').onchange = () => api({ type: 'sounds', sounds: { volume: +$('sndVol').value } }).then(() => { const k = SND.find(([x]) => S.sounds && +S.sounds[x]); if (k) api({ type: 'soundTest', event: k[0], variant: +S.sounds[k[0]] }); });
   let sndFilled = false;
   function renderSounds() {
     if (!S.sounds) return;
     SND.forEach(([k]) => setSeg('snd-' + k, String(+S.sounds[k] || 0)));
-    if (!sndFilled) { sndFilled = true; $('sndVol').value = S.sounds.volume == null ? 70 : S.sounds.volume; }
+    if (!sndFilled) { sndFilled = true; $('sndVol').value = S.sounds.volume == null ? 70 : S.sounds.volume; $('sndVol').oninput(); }
   }
 
   // ---------------- referee ----------------

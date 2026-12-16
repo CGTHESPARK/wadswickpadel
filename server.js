@@ -747,7 +747,7 @@ function command(c) {
     case 'sounds': {
       const v = c.sounds || {};
       for (const k of SOUND_EVENTS) if (v[k] !== undefined) config.sounds[k] = Math.max(0, Math.min(4, Math.round(+v[k] || 0)));
-      if (v.volume !== undefined) config.sounds.volume = Math.max(0, Math.min(100, Math.round(+v.volume || 0)));
+      if (v.volume !== undefined) config.sounds.volume = Math.max(0, Math.min(200, Math.round(+v.volume || 0)));
       saveConfig(); changed(); break;
     }
     case 'reloadTv': d.reloadAt = Date.now(); addLog('display', 'TV screen reloaded'); changed(); break;

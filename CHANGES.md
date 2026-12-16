@@ -1,5 +1,8 @@
 # What's new
 
+## 1.7.2
+- Louder sounds: the volume slider now goes to 200% (boost), and the Pi's own sound output is set to full at start-up
+
 ## 1.7.1
 - Fix: sounds play only on the court TV, not on the phone showing the coach panel
 
