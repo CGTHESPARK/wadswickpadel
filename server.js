@@ -42,6 +42,7 @@ const DEFAULT_CONFIG = {
   teamNames: ['Team A', 'Team B'],
   buttons: [],                       // [{ addr, slot: 'end1'|'end2'|'teamA'|'teamB'|'undo', label }]
   timing: { doubleMs: 600, holdMs: 1000, longHoldMs: 10000 },  // long hold shows the coach-login QR code   // double-press window and hold time for the Flic buttons
+  askEndsOnCourt: true,                       // then ask how often to change ends
   askDeuceOnCourt: true,                      // on the mode-select screen, ask for the 40-40 rule after the game mode
   overlays: { setWonSeconds: 5, matchWonSeconds: 300, changeEndsSeconds: 5, idleResetMinutes: 20, callSeconds: 2.5 },   // idle: a match left with no points scored goes back to the home screen   // pop-up screens clear themselves after these
   flicd: { enabled: true, host: '127.0.0.1', port: 5551 },
@@ -364,6 +365,22 @@ function startMatch(opts = {}) {
 }
 // ---------------------------------------------------------------- session match list (Americano / Mexicano)
 // The coach loads each court's matches at the start; the TV shows the next one ready, a press starts it.
+// change-of-ends choices for a game mode, for the button menu on the TV
+function endsOpts(presetId) {
+  const p = E.PRESETS.find((x) => x.id === presetId) || {}, mt = p.rules && p.rules.matchType;
+  if (mt === 'points') return [['0', 'Never'], ['6', 'Every 6 pts'], ['8', 'Every 8 pts']];
+  if (mt === 'tiebreak') return [['odd', 'Every 6 pts'], ['never', 'Never']];
+  return [['odd', 'Odd games'], ['set', 'Each set'], ['never', 'Never']];
+}
+function endsDefault(presetId) {
+  const o = endsOpts(presetId), d = config.defaults;
+  const v = o[0][0] === '0' ? String(d.endsEveryPoints || 0) : (d.sideChanges || 'odd');
+  return o.some(([k]) => k === v) ? v : o[0][0];
+}
+function homeStartRules() {
+  const h = rt.home; if (h.step !== 'ends' || h.ends == null) return {};
+  return endsOpts(h.preset)[0][0] === '0' ? { endsEveryPoints: +h.ends } : { sideChanges: h.ends };
+}
 function queueNext() { return rt.queue ? rt.queue.matches.find((x) => x.status === 'pending') : null; }
 function startQueued(n) {
   const q = rt.queue; if (!q) return false;
@@ -514,12 +531,14 @@ function handleButton(slot, click, source) {
     const h = rt.home;
     if (click === 'click') {
       if (h.step === 'deuce') { const k = ['golden', 'star', 'advantage']; h.deuce = k[(k.indexOf(h.deuce) + 1) % k.length]; }
+      else if (h.step === 'ends') { const k = endsOpts(h.preset).map(([v]) => v); h.ends = k[(k.indexOf(h.ends) + 1) % k.length]; }
       else { const i = E.PRESETS.findIndex((p) => p.id === h.preset); h.preset = E.PRESETS[(i + 1) % E.PRESETS.length].id; }
       changed(); return { ok: true, did: 'scroll' };
     }
     if (click === 'double') {
       if (h.step === 'mode' && config.askDeuceOnCourt) { h.step = 'deuce'; changed(); return { ok: true, did: 'select mode' }; }
-      startMatch({}); return { ok: true, did: 'start' };
+      if (h.step !== 'ends' && config.askEndsOnCourt !== false) { h.step = 'ends'; h.ends = endsDefault(h.preset); changed(); return { ok: true, did: 'next step' }; }
+      startMatch({ rules: homeStartRules() }); return { ok: true, did: 'start' };
     }
     return { ok: true, did: 'none' };
   }
@@ -591,6 +610,7 @@ function publicState(full) {
     presets: E.PRESETS.map(({ id, name, sub, rules }) => ({ id, name, sub, rules })),
     deuceModes: E.DEUCE_MODES,
     home: rt.home,
+    homeEnds: endsOpts(rt.home.preset),
     draft: draft && !(rt.match && rt.match.status === 'playing') ? draft : null,
     match: rt.match ? E.view(rt.match) : null,
     rulesText: rt.match ? E.describeRules(rt.match.rules) : null,
@@ -603,7 +623,7 @@ function publicState(full) {
     flic: { enabled: config.flicd.enabled, connected: flicStatus.connected, error: flicStatus.error, pairing: flicStatus.pairing },
     ads: full ? config.ads : { enabled: config.ads.enabled },
     sounds: full ? config.sounds : null,
-    settings: { overlays: config.overlays, timing: config.timing, askDeuceOnCourt: config.askDeuceOnCourt, defaults: config.defaults, teamNames: config.teamNames, tv: config.tv },
+    settings: { overlays: config.overlays, timing: config.timing, askDeuceOnCourt: config.askDeuceOnCourt, askEndsOnCourt: config.askEndsOnCourt !== false, defaults: config.defaults, teamNames: config.teamNames, tv: config.tv },
     sideModes: E.SIDE_MODES,
     queue: rt.queue,
     parked: rt.parked ? { at: rt.parked.at, teams: rt.parked.match.teams, view: E.view(rt.parked.match) } : null,
@@ -854,6 +874,7 @@ function command(c) {
         const lm = +v.timing.longHoldMs; if (lm >= 3000 && lm <= 30000) config.timing.longHoldMs = lm;
       }
       if (typeof v.askDeuceOnCourt === 'boolean') config.askDeuceOnCourt = v.askDeuceOnCourt;
+      if (typeof v.askEndsOnCourt === 'boolean') config.askEndsOnCourt = v.askEndsOnCourt;
       if (v.defaults) config.defaults = Object.assign(config.defaults, v.defaults);
       if (v.defaults && !['odd', 'set', 'never'].includes(config.defaults.sideChanges)) config.defaults.sideChanges = config.defaults.sideChanges === false ? 'never' : 'odd';
       if (v.defaults) config.defaults.endsEveryPoints = Math.max(0, Math.min(100, +config.defaults.endsEveryPoints || 0));

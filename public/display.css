@@ -207,8 +207,8 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 
 /* two-step home menu: dim whichever row is not active */
 .home.step-mode .deuce-row { opacity: .45; }
-.home.step-deuce .modes .mode:not(.on) { opacity: .3; }
-.home.step-deuce .deuce-row .seg { border-color: var(--lime); box-shadow: 0 0 40px rgba(180,227,61,.3); }
+.home.step-deuce .modes .mode:not(.on), .home.step-ends .modes .mode:not(.on) { opacity: .3; }
+.home.step-ends .deuce-row .seg, .home.step-deuce .deuce-row .seg { border-color: var(--lime); box-shadow: 0 0 40px rgba(180,227,61,.3); }
 .home .deuce-row, .home .modes .mode { transition: opacity .3s; }
 
 .points.won { color: var(--lime); text-shadow: 0 0 60px rgba(180,227,61,.35); }

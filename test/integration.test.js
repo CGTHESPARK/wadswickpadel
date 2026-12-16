@@ -48,7 +48,10 @@ async function gestureTiming(t) {
     mock.click(0, PRESS); await sleep(WAIT); s = await state(); assert.strictEqual(s.home.preset, 'bo3stb'); t('home: press scrolls game modes');
     mock.click(3, DOUBLE); await sleep(WAIT); s = await state(); assert.strictEqual(s.home.step, 'deuce'); assert.strictEqual(s.match, null); t('home: double-press selects mode → 40-40 rule menu');
     mock.click(1, PRESS); await sleep(WAIT); s = await state(); assert.strictEqual(s.home.deuce, 'star'); t('home: press scrolls 40-40 rules');
-    mock.click(2, DOUBLE); await sleep(WAIT); s = await state(); assert.ok(s.match && s.match.status === 'playing'); assert.strictEqual(s.match.preset, 'bo3stb'); assert.strictEqual(s.match.rules.deuce, 'star'); t('home: double-press starts the match');
+    mock.click(2, DOUBLE); await sleep(WAIT); s = await state(); assert.strictEqual(s.home.step, 'ends'); assert.strictEqual(s.home.ends, 'odd'); assert.strictEqual(s.match, null); t('home: double-press → change-of-ends menu (club default first)');
+    mock.click(1, PRESS); await sleep(WAIT); s = await state(); assert.strictEqual(s.home.ends, 'set'); t('home: press scrolls change-of-ends options');
+    mock.click(1, PRESS); await sleep(WAIT); mock.click(1, PRESS); await sleep(WAIT); s = await state(); assert.strictEqual(s.home.ends, 'odd'); t('home: change-of-ends options loop round');
+    mock.click(2, DOUBLE); await sleep(WAIT); s = await state(); assert.ok(s.match && s.match.status === 'playing'); assert.strictEqual(s.match.preset, 'bo3stb'); assert.strictEqual(s.match.rules.deuce, 'star'); assert.strictEqual(s.match.rules.sideChanges, 'odd'); t('home: double-press starts the match with the chosen ends');
 
     mock.click(0, PRESS); await sleep(WAIT); s = await state(); assert.deepStrictEqual(s.match.points, [1, 0]); t('End 1 press = point for team at End 1');
     mock.click(3, PRESS); await sleep(WAIT); s = await state(); assert.deepStrictEqual(s.match.points, [1, 1]); t('End 2 press = point for other team');

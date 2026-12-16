@@ -1,5 +1,8 @@
 # What's new
 
+## 1.8.0
+- New step 3 on the TV menu: players choose how often to change ends with the buttons (odd games, each set or never; every 6 or 8 points for points matches). The club default is picked first. Can be switched off in Settings → Buttons.
+
 ## 1.7.2
 - Louder sounds: the volume slider now goes to 200% (boost), and the Pi's own sound output is set to full at start-up
 

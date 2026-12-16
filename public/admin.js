@@ -491,7 +491,7 @@
   });
   $('sim').innerHTML = Object.keys(SLOT_SHORT).map((s) => `<div class="sim-row"><span>${SLOT_SHORT[s]}</span><button class="ghost" data-sim="${s}:click">Press</button><button class="ghost" data-sim="${s}:double">Double</button><button class="ghost" data-sim="${s}:hold">Hold</button><button class="ghost" data-sim="${s}:longhold">10 s</button></div>`).join('');
   $('sim').onclick = (e) => { const b = e.target.closest('[data-sim]'); if (!b) return; const [slot, click] = b.dataset.sim.split(':'); api({ type: 'button', slot, click }).then((r) => r && r.did && toast(r.did)); };
-  $('saveGestures').onclick = () => { api({ type: 'settings', value: { timing: { doubleMs: +$('tDouble').value, holdMs: +$('tHold').value, longHoldMs: +$('tLong').value }, askDeuceOnCourt: $('askDeuce').value === '1' } }); toast('Saved'); };
+  $('saveGestures').onclick = () => { api({ type: 'settings', value: { timing: { doubleMs: +$('tDouble').value, holdMs: +$('tHold').value, longHoldMs: +$('tLong').value }, askDeuceOnCourt: $('askDeuce').value === '1', askEndsOnCourt: $('askEnds').value === '1' } }); toast('Saved'); };
 
   // ---------------- settings ----------------
   function fillOnce() {
@@ -503,7 +503,7 @@
     $('sTA').value = S.settings.teamNames[0]; $('sTB').value = S.settings.teamNames[1];
     $('sPreset').value = S.settings.defaults.preset; $('sDeuce').value = S.settings.defaults.deuce;
     $('sSetSec').value = S.settings.overlays.setWonSeconds; $('sCeSec').value = S.settings.overlays.changeEndsSeconds; $('sMwSec').value = S.settings.overlays.matchWonSeconds / 60; $('sIdle').value = S.settings.overlays.idleResetMinutes == null ? 20 : S.settings.overlays.idleResetMinutes;
-    $('tDouble').value = S.settings.timing.doubleMs; $('tHold').value = S.settings.timing.holdMs; $('tLong').value = S.settings.timing.longHoldMs || 10000; $('askDeuce').value = S.settings.askDeuceOnCourt ? '1' : '0';
+    $('tDouble').value = S.settings.timing.doubleMs; $('tHold').value = S.settings.timing.holdMs; $('tLong').value = S.settings.timing.longHoldMs || 10000; $('askDeuce').value = S.settings.askDeuceOnCourt ? '1' : '0'; $('askEnds').value = S.settings.askEndsOnCourt ? '1' : '0';
     const sm = S.settings.defaults.sideChanges; $('rSides').value = sm === false || sm === 'never' ? 'never' : sm === 'set' ? 'set' : 'odd'; $('sSides').value = $('rSides').value;
     $('rEndsPts').value = $('sEndsPts').value = String(S.settings.defaults.endsEveryPoints || 0);
     const tv = S.settings.tv || { followEnds: true, end1Side: 'left' }; $('sTvSides').value = tv.followEnds ? tv.end1Side : 'fixed';

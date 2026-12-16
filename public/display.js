@@ -143,19 +143,26 @@
   function homeScreen() {
     const h = S.home;
     const last = S.lastResult;
-    const step = h.step === 'deuce' ? 'deuce' : 'mode';
-    const ask = S.settings.askDeuceOnCourt;
+    const step = h.step === 'deuce' || h.step === 'ends' ? h.step : 'mode';
+    const askD = S.settings.askDeuceOnCourt, askE = S.settings.askEndsOnCourt;
+    const ask = step === 'mode' ? (askD || askE) : step === 'deuce' ? askE : false;   // is there another step after this one?
+    const nEnds = askD ? 3 : 2;
     const preset = S.presets.find((p) => p.id === h.preset) || S.presets[0];
-    const howto = step === 'mode'
-      ? `<b>PRESS</b>: next mode &nbsp;·&nbsp; <b>DOUBLE-PRESS</b>: ${ask ? 'choose' : 'start match'}<br><b>HOLD</b>: back to this screen at any time`
-      : `<b>PRESS</b>: next 40–40 rule &nbsp;·&nbsp; <b>DOUBLE-PRESS</b>: start match<br><b>HOLD</b>: back to game mode`;
+    const what = { mode: 'next mode', deuce: 'next 40–40 rule', ends: 'next option' }[step];
+    const howto = `<b>PRESS</b>: ${what} &nbsp;·&nbsp; <b>DOUBLE-PRESS</b>: ${ask ? 'choose' : 'start match'}<br><b>HOLD</b>: ${step === 'mode' ? 'back to this screen at any time' : 'back to game mode'}`;
+    const title = S.draft ? 'SETTING UP ON A PHONE…' : step === 'mode' ? 'STEP 1 · CHOOSE YOUR GAME MODE'
+      : step === 'deuce' ? 'STEP 2 · ' + esc(preset.name.toUpperCase()) + ' — CHOOSE THE 40–40 RULE'
+      : 'STEP ' + nEnds + ' · ' + esc(preset.name.toUpperCase()) + ' — HOW OFTEN TO CHANGE ENDS';
+    const row = step === 'ends'
+      ? `<div class="deuce-row ends-row"><div class="lbl">CHANGE ENDS</div><div class="seg">${(S.homeEnds || []).map(([k, l]) => `<div class="${k === h.ends ? 'on' : ''}">${esc(l)}</div>`).join('')}</div></div>`
+      : `<div class="deuce-row"><div class="lbl">AT 40–40</div><div class="seg">${['golden', 'star', 'advantage'].map((k) => `<div class="${k === h.deuce ? 'on' : ''}">${esc(S.deuceModes[k].label)}</div>`).join('')}</div></div>`;
     return `<div class="home step-${step}">
-      <div class="brand"><img class="logo" src="${LOGO}"><div><div class="welcome">WELCOME TO</div><div class="venue">${esc(S.venue)}</div><div class="choose">${S.draft ? 'SETTING UP ON A PHONE…' : step === 'mode' ? 'STEP 1 · CHOOSE YOUR GAME MODE' : 'STEP 2 · ' + esc(preset.name.toUpperCase()) + ' — CHOOSE THE 40–40 RULE'}</div></div></div>
+      <div class="brand"><img class="logo" src="${LOGO}"><div><div class="welcome">WELCOME TO</div><div class="venue">${esc(S.venue)}</div><div class="choose">${title}</div></div></div>
       <div class="court-tag"><div class="court-name">${esc(S.court)}</div><div class="clock cond" data-clock style="font-weight:700">${fmtClock()}</div></div>
 
       <div class="modes">${S.presets.map((p) => `<div class="mode${p.id === h.preset ? ' on' : ''}">${ICONS[PRESET_ICON[p.id] || 'trophy']}<div class="n">${esc(p.name)}</div><div class="s">${esc(p.sub)}</div></div>`).join('')}</div>
-      <div class="deuce-row"><div class="lbl">AT 40–40</div><div class="seg">${['golden', 'star', 'advantage'].map((k) => `<div class="${k === h.deuce ? 'on' : ''}">${esc(S.deuceModes[k].label)}</div>`).join('')}</div></div>
-      <div class="start"><div class="btn">${step === 'mode' && ask ? 'DOUBLE-PRESS TO CHOOSE ›' : 'DOUBLE-PRESS TO START ›'}</div><div class="howto">${howto}</div></div>
+      ${row}
+      <div class="start"><div class="btn">${ask ? 'DOUBLE-PRESS TO CHOOSE ›' : 'DOUBLE-PRESS TO START ›'}</div><div class="howto">${howto}</div></div>
       ${S.draft ? draftCard() : S.play && S.play.enabled && S.play.url ? qrCard() : '<img class="racket-art" src="/assets/racket.svg">'}
       <div class="footer"><div>${esc(S.footer)}</div><div class="tag">${esc(S.tagline)}</div></div>
     </div>`;
