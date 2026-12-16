@@ -93,7 +93,7 @@ Because the buttons belong to *ends* rather than teams, players always press the
 | | On the mode-select screen | During a match |
 |---|---|---|
 | **Press** | scroll the menu | point to the team at that end |
-| **Double-press** (2nd press within 0.6 s) | select (step 1: game mode → step 2: 40–40 rule → start) | undo last point |
+| **Double-press** (2nd press within 0.6 s) | select (step 1: game mode → step 2: 40–40 rule → step 3: change of ends → start) | undo last point |
 | **Hold** (1 s) | back to the mode-select screen, from anywhere | back to the mode-select screen, from anywhere |
 | **Hold 10 s** | coach-login QR code on the TV | coach-login QR code on the TV |
 
@@ -101,7 +101,7 @@ Because the buttons belong to *ends* rather than teams, players always press the
 * **Hold mid-match:** the match is kept. The coach panel shows **Resume that match**, so an accidental hold loses nothing.
 * **Press timing:** the scoreboard times the presses itself, which is how the 0.6 s window is exact. A single press therefore scores about 0.6 s after the press, once it is certain it wasn't the first half of a double.
 * **Pop-up screens clear themselves:** "SET WON!" after 5 s (it also shows *Change ends* when due), "CHANGE ENDS" after 5 s, and "MATCH WON!" stays up for 5 minutes (with a countdown), then the TV goes back to the home screen by itself. Holding any button goes home straight away. A press during "SET WON!" scores the next point and clears it straight away. The times can be changed in *Settings*.
-* **Adjusting:** the double-press window, hold time and whether the menu asks for the 40–40 rule are all under *Buttons → What the presses do*.
+* **Adjusting:** the double-press window, hold time and whether the menu asks for the 40–40 rule and the change of ends are all under *Buttons → What the presses do*.
 * **Flic Hub users:** a Flic Hub uses its own timing for double and hold.
 
 **Range:** the Pi's Bluetooth has to reach both ends of a 20 m court through glass. Mount the Pi near the middle of the court side if you can. If presses ever go missing, there are two fixes:
