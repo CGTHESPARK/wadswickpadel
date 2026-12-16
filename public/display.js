@@ -301,9 +301,10 @@
   setInterval(hello, 30000); setTimeout(hello, 1500);
   // sounds: only the real TV plays them (not a preview in the coach panel)
   let soundId = null;
+  const IS_PREVIEW = window.top !== window;   // the small TV preview in the coach panel never makes sound
   function sounds() {
     const q = S.display && S.display.sounds;
-    if (BASE || !q || q.id === soundId || !window.PadelSounds) return;
+    if (BASE || IS_PREVIEW || !q || q.id === soundId || !window.PadelSounds) return;
     const first = soundId === null; soundId = q.id;
     if (first && Date.now() + offset - q.list[0].at > 3000) return;   // don't replay an old one on load
     q.list.forEach((x) => window.PadelSounds.play(x.k, x.v, Math.max(0, (x.at - (Date.now() + offset)) / 1000), q.volume));

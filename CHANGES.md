@@ -1,5 +1,8 @@
 # What's new
 
+## 1.7.1
+- Fix: sounds play only on the court TV, not on the phone showing the coach panel
+
 ## 1.7.0
 - Sounds through the TV (off by default): each point, game won, set won, match won, change of ends, referee call and undo, with four sounds to choose from for each, and a volume control (Display → Sounds)
 
