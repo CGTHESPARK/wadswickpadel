@@ -267,3 +267,14 @@ node tools/mock-flicd.js           # fake Flic daemon: type 1-4 (press), d1 (dou
 * `public/play.html`: the players' QR set-up page. `public/vendor/qrcode.js` is the QR generator (MIT, Kazuhiko Arase).
 * `server.js`: HTTP server, live stream (Server-Sent Events), auth, buttons and persistence.
 * `public/`: TV display and coach panel.
+
+## CCTV replay (UniFi Protect)
+
+The Ref tab can show a **Replay** button that plays the last 10–30 seconds from the court's camera on the coach's phone (not on the TV), with *Play again* and *Slow motion*.
+
+Set up once per court in **Settings → CCTV replay**:
+1. On the UniFi console, create a **local** user (not a UI.com account) with **view-only** access to Protect.
+2. Enter the console's address (e.g. `192.168.24.1`), that username and password, and tap **Save and find cameras**.
+3. Choose the camera over this court. Pick a default length and quality (Medium is a good balance).
+
+The scoreboard asks Protect for the clip when Replay is pressed, so it needs Protect to be recording that camera. The newest 2 seconds are skipped, because Protect takes a moment to save them. The password is stored only on this court's Pi and is never shown in the coach panel.

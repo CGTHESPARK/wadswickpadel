@@ -17,6 +17,7 @@ const E = require('./lib/engine');
 const { FlicClient } = require('./lib/flic');
 const { GestureDetector } = require('./lib/gestures');
 const https = require('https');
+const { Protect } = require('./lib/protect');
 
 const ROOT = __dirname;
 const DATA = process.env.PADEL_DATA || path.join(ROOT, 'data');
@@ -42,6 +43,8 @@ const DEFAULT_CONFIG = {
   teamNames: ['Team A', 'Team B'],
   buttons: [],                       // [{ addr, slot: 'end1'|'end2'|'teamA'|'teamB'|'undo', label }]
   timing: { doubleMs: 600, holdMs: 1000, longHoldMs: 10000 },  // long hold shows the coach-login QR code   // double-press window and hold time for the Flic buttons
+  // coach instant replay from the court's UniFi Protect camera (off until set up)
+  replay: { enabled: false, host: '', username: '', password: '', camera: '', cameraName: '', seconds: 20, quality: 1, lagSeconds: 2 },
   askEndsOnCourt: true,                       // then ask how often to change ends
   askDeuceOnCourt: true,                      // on the mode-select screen, ask for the 40-40 rule after the game mode
   overlays: { setWonSeconds: 5, matchWonSeconds: 300, changeEndsSeconds: 5, idleResetMinutes: 20, callSeconds: 2.5 },   // idle: a match left with no points scored goes back to the home screen   // pop-up screens clear themselves after these
@@ -381,6 +384,22 @@ function homeStartRules() {
   const h = rt.home; if (h.step !== 'ends' || h.ends == null) return {};
   return endsOpts(h.preset)[0][0] === '0' ? { endsEveryPoints: +h.ends } : { sideChanges: h.ends };
 }
+// ---------------------------------------------------------------- CCTV replay (UniFi Protect)
+const protect = new Protect({});
+function protectSync() { const r = config.replay; protect.set({ host: r.host, username: r.username, password: r.password }); }
+setTimeout(protectSync, 0);
+async function replayClip(secs) {
+  const r = config.replay;
+  if (!r.enabled) throw new Error('CCTV replay is switched off (Settings → CCTV replay)');
+  if (!r.camera) throw new Error('No camera chosen for this court yet (Settings → CCTV replay)');
+  const len = Math.max(5, Math.min(60, +secs || r.seconds || 20));
+  const end = Date.now() - (r.lagSeconds || 2) * 1000, start = end - len * 1000;
+  let mp4;
+  try { mp4 = await protect.clip(r.camera, start, end, r.quality); }
+  catch (e) { await new Promise((ok) => setTimeout(ok, 3000)); mp4 = await protect.clip(r.camera, start, end, r.quality); }   // newest footage can take a moment to be saved
+  addLog('replay', `Replay: last ${len} s from ${r.cameraName || 'camera'}`);
+  return mp4;
+}
 function queueNext() { return rt.queue ? rt.queue.matches.find((x) => x.status === 'pending') : null; }
 function startQueued(n) {
   const q = rt.queue; if (!q) return false;
@@ -623,6 +642,7 @@ function publicState(full) {
     flic: { enabled: config.flicd.enabled, connected: flicStatus.connected, error: flicStatus.error, pairing: flicStatus.pairing },
     ads: full ? config.ads : { enabled: config.ads.enabled },
     sounds: full ? config.sounds : null,
+    replay: full ? { enabled: config.replay.enabled, host: config.replay.host, username: config.replay.username, hasPassword: !!config.replay.password, camera: config.replay.camera, cameraName: config.replay.cameraName, seconds: config.replay.seconds, quality: config.replay.quality } : { enabled: config.replay.enabled && !!config.replay.camera },
     settings: { overlays: config.overlays, timing: config.timing, askDeuceOnCourt: config.askDeuceOnCourt, askEndsOnCourt: config.askEndsOnCourt !== false, defaults: config.defaults, teamNames: config.teamNames, tv: config.tv },
     sideModes: E.SIDE_MODES,
     queue: rt.queue,
@@ -781,6 +801,18 @@ function command(c) {
     }
     case 'updateCheck': return checkUpdate().then((u) => (u.error ? { error: u.error } : { ok: true, latest: u.latest, current: VERSION, newer: newer(u.latest, VERSION) }));
     case 'updateInstall': return installOnlineUpdate('coach').then((v) => ({ ok: true, version: v })).catch((e) => ({ error: e.message }));
+    case 'replaySettings': {
+      const r = config.replay, v = c.value || {};
+      if (typeof v.enabled === 'boolean') r.enabled = v.enabled;
+      if (typeof v.host === 'string') r.host = v.host.trim().slice(0, 120);
+      if (typeof v.username === 'string') r.username = v.username.trim().slice(0, 80);
+      if (typeof v.password === 'string' && v.password) r.password = v.password.slice(0, 120);
+      if (typeof v.camera === 'string') { r.camera = v.camera.slice(0, 60); r.cameraName = String(v.cameraName || '').slice(0, 60); }
+      if (v.seconds !== undefined) r.seconds = Math.max(5, Math.min(60, Math.round(+v.seconds || 20)));
+      if (v.quality !== undefined && [0, 1, 2].includes(+v.quality)) r.quality = +v.quality;
+      protectSync(); saveConfig(); changed(); break;
+    }
+    case 'replayCameras': return protect.cameras().then((cams) => ({ ok: true, cameras: cams })).catch((e) => ({ error: e.message }));
     case 'updateSettings':
       if (typeof c.repo === 'string') config.updates.repo = c.repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '').slice(0, 100);
       if (typeof c.auto === 'boolean') config.updates.auto = c.auto;
@@ -905,7 +937,7 @@ const server = http.createServer(async (req, res) => {
       if (!rest.startsWith('/api/') && !rest.startsWith('/uploads/')) { res.writeHead(302, { Location: rest }); return res.end(); }
       if (rest.startsWith('/api/login') || rest.startsWith('/api/logout')) return send(res, 403, { error: 'not allowed' });
       const isStream = rest === '/api/stream';
-      const big = /^\/api\/(upload|update)/.test(rest);   // videos and software updates are large
+      const big = /^\/api\/(upload|update|replay)/.test(rest);   // videos and software updates are large
       const body = req.method === 'GET' ? null : await readBody(req, big ? 600 * 1024 * 1024 : 12 * 1024 * 1024);
       const hdr = req.headers['content-type'] ? { 'content-type': req.headers['content-type'] } : {};
       try {
@@ -1058,6 +1090,10 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/cmd' && req.method === 'POST') {
       try { return send(res, 200, (await command(await readJson(req))) || { ok: true }); }
       catch (e) { return send(res, 200, { error: e.message }); }
+    }
+    if (p === '/api/replay') {
+      try { const mp4 = await replayClip(url.searchParams.get('secs')); return send(res, 200, mp4, { 'Content-Type': 'video/mp4', 'Content-Length': mp4.length }); }
+      catch (e) { return send(res, 502, { error: e.message }); }
     }
     if (p === '/api/config') return send(res, 200, { buttonKey: config.buttonKey, addresses: lanAddresses(), port: config.port });
     if (p === '/api/results') {

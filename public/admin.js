@@ -53,6 +53,59 @@
   $('refUndo').onclick = () => api({ type: 'undo' });
   $('refServe').addEventListener('click', (e) => { const b = e.target.closest('[data-rs]'); if (!b) return; const [t, p] = b.dataset.rs.split(':').map(Number); api({ type: 'override', op: 'setServer', team: t, player: p }); if (navigator.vibrate) navigator.vibrate(15); });
   let refKey = '';
+  // ---------------- CCTV replay ----------------
+  let rpLen = +(localStorage.getItem('rpLen') || 0), rpUrl = null, rpBusy = false, rpFilled = false;
+  $('rpLen').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (!d) return; rpLen = +d.dataset.v; try { localStorage.setItem('rpLen', rpLen); } catch { } renderReplay(); });
+  function rbShow(on) { $('replayBox').classList.toggle('hidden', !on); if (!on) { const v = $('rbVideo'); v.pause(); v.removeAttribute('src'); v.load(); if (rpUrl) URL.revokeObjectURL(rpUrl); rpUrl = null; } }
+  $('rpGo').onclick = async () => {
+    if (rpBusy) return; rpBusy = true;
+    const secs = rpLen || (S.replay && S.replay.seconds) || 20;
+    $('rbTitle').textContent = `Last ${secs} seconds`; $('rbWait').classList.remove('hidden'); $('rbWait').innerHTML = 'Getting the footage from the camera…<br><small>usually a few seconds</small>';
+    $('rbSlow').classList.remove('on'); rbShow(true);
+    try {
+      const r = await fetch(BASE + '/api/replay?secs=' + secs, { credentials: 'same-origin' });
+      if (r.status === 401) { rbShow(false); showLogin(); return; }
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'The replay failed (' + r.status + ')'); }
+      const blob = await r.blob();
+      if ($('replayBox').classList.contains('hidden')) return;     // closed while loading
+      rpUrl = URL.createObjectURL(blob);
+      const v = $('rbVideo'); v.src = rpUrl; v.playbackRate = 1; $('rbWait').classList.add('hidden');
+      v.play().catch(() => { });
+    } catch (e) { $('rbWait').innerHTML = '<span style="color:#ff8a7a">' + esc(e.message) + '</span>'; }
+    finally { rpBusy = false; }
+  };
+  $('rbClose').onclick = () => rbShow(false);
+  $('rbAgain').onclick = () => { const v = $('rbVideo'); if (!v.src) return; v.currentTime = 0; v.play().catch(() => { }); };
+  $('rbSlow').onclick = () => { const v = $('rbVideo'); const slow = !$('rbSlow').classList.contains('on'); $('rbSlow').classList.toggle('on', slow); v.playbackRate = slow ? 0.4 : 1; if (v.src) { v.currentTime = 0; v.play().catch(() => { }); } };
+  $('rpOn').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (d) api({ type: 'replaySettings', value: { enabled: d.dataset.v === '1' } }); });
+  $('rpFind').onclick = async () => {
+    $('rpMsg').textContent = 'Connecting to the UniFi console…';
+    await api({ type: 'replaySettings', value: { host: $('rpHost').value, username: $('rpUser').value, password: $('rpPass').value } });
+    $('rpPass').value = '';
+    const j = await api({ type: 'replayCameras' });
+    if (j.error) { $('rpMsg').innerHTML = '<span style="color:#ff8a7a">' + esc(j.error) + '</span>'; return; }
+    const cur = S.replay && S.replay.camera;
+    $('rpCam').innerHTML = '<option value="">— choose the camera over this court —</option>' + j.cameras.map((c) => `<option value="${esc(c.id)}"${c.id === cur ? ' selected' : ''}>${esc(c.name)}${c.connected ? '' : ' (offline)'}</option>`).join('');
+    $('rpMsg').textContent = `Connected — ${j.cameras.length} camera${j.cameras.length === 1 ? '' : 's'} found. Pick the one over this court.`;
+  };
+  $('rpCam').onchange = () => { const o = $('rpCam').selectedOptions[0]; api({ type: 'replaySettings', value: { camera: $('rpCam').value, cameraName: o && o.value ? o.textContent.replace(/ \(offline\)$/, '') : '' } }).then(() => toast('Camera saved')); };
+  $('rpSecs').onchange = () => api({ type: 'replaySettings', value: { seconds: +$('rpSecs').value } });
+  $('rpQ').onchange = () => api({ type: 'replaySettings', value: { quality: +$('rpQ').value } });
+  function renderReplay() {
+    const r = S.replay || {};
+    $('refReplayCard').classList.toggle('hidden', !(r.enabled && (r.camera !== undefined ? r.camera : true)));
+    const secs = rpLen || r.seconds || 20;
+    setSeg('rpLen', String(secs)); $('rpLenTxt').textContent = secs;
+    if (r.host === undefined) return;            // settings are only sent to a logged-in coach
+    setSeg('rpOn', r.enabled ? '1' : '0');
+    if (!rpFilled) {
+      rpFilled = true; $('rpHost').value = r.host || ''; $('rpUser').value = r.username || '';
+      if (r.camera && !$('rpCam').querySelector(`option[value="${CSS.escape(r.camera)}"]`)) $('rpCam').insertAdjacentHTML('beforeend', `<option value="${esc(r.camera)}">${esc(r.cameraName || 'Saved camera')}</option>`);
+      $('rpCam').value = r.camera || '';
+    }
+    $('rpPass').placeholder = r.hasPassword ? 'saved — type only to change it' : '';
+    $('rpSecs').value = String(r.seconds || 20); $('rpQ').value = String(r.quality == null ? 1 : r.quality);
+  }
   function renderRef() {
     const v = S.match, live = v && v.status === 'playing';
     const tvs = S.tvScreen, now = Date.now() + offset;
@@ -560,7 +613,7 @@
   function switchCourt(v) {
     if (String(v).startsWith('url:')) { location.href = String(v).slice(4) + '/admin'; return; }
     BASE = v === '' || v === undefined ? '' : '/peer/' + v;
-    filled = false; lastMatchId = null; lastBtnKey = ''; $('qrUrl').dataset.filled = '';
+    filled = false; rpFilled = false; sndFilled = false; $('rpCam').innerHTML = '<option value="">— choose after "find cameras" —</option>'; lastMatchId = null; lastBtnKey = ''; $('qrUrl').dataset.filled = '';
     $('preview').src = BASE + '/display';
     connect(); loadConfig(); loadResults();
     toast(BASE ? 'Now controlling ' + (LOCAL.peers[+v] || {}).name : 'Now controlling ' + LOCAL.court);
@@ -649,7 +702,7 @@
   // ---------------- live stream ----------------
   function render() {
     fillOnce(); if ($('swVer')) $('swVer').textContent = S.version || '–';
-    renderScore(); renderLog(); renderOverride(); renderDisplayTab(); renderButtons(); renderPeers(); renderQr(); renderQueue(); renderAds(); renderUpdate(); renderRef(); renderSounds(); if (S.autoLink !== undefined) setSeg('autoLink', S.autoLink ? '1' : '0');
+    renderScore(); renderLog(); renderOverride(); renderDisplayTab(); renderButtons(); renderPeers(); renderQr(); renderQueue(); renderAds(); renderUpdate(); renderRef(); renderReplay(); renderSounds(); if (S.autoLink !== undefined) setSeg('autoLink', S.autoLink ? '1' : '0');
     setSeg('presetPick', sel.preset = S.match ? sel.preset : S.home.preset); setSeg('deucePick', S.home.deuce);
     if (!S.match) sel.deuce = S.home.deuce;
     $('deuceHint').textContent = DEUCE_HINT[S.home.deuce];

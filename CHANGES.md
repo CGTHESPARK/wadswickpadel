@@ -1,5 +1,8 @@
 # What's new
 
+## 1.9.0
+- CCTV replay: a Replay button on the Ref tab plays the last 10, 15, 20 or 30 seconds from the court's UniFi Protect camera on the coach's phone, with play again and slow motion. Off until set up in Settings → CCTV replay.
+
 ## 1.8.0
 - New step 3 on the TV menu: players choose how often to change ends with the buttons (odd games, each set or never; every 6 or 8 points for points matches). The club default is picked first. Can be switched off in Settings → Buttons.
 
