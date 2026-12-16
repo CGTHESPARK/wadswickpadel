@@ -97,37 +97,6 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 .pop { animation: pop .45s cubic-bezier(.2,1.6,.4,1); }
 @keyframes pop { 0% { transform: scale(.82); opacity: .4; } 100% { transform: scale(1); opacity: 1; } }
 
-/* ---------- home screen ---------- */
-.home { position: absolute; inset: 0; }
-.home .brand { position: absolute; left: 80px; top: 80px; display: flex; align-items: center; gap: 34px; }
-.home .brand img { height: 210px; }
-.home .welcome { font-size: 28px; font-weight: 600; letter-spacing: 6px; color: #cdd3da; }
-.home .venue { font-family: var(--cond); font-weight: 800; font-size: 120px; line-height: .95; text-transform: uppercase; }
-.home .choose { font-size: 26px; font-weight: 700; letter-spacing: 6px; color: var(--lime); margin-top: 8px; }
-.home .court-tag { position: absolute; right: 80px; top: 86px; text-align: right; }
-.modes { position: absolute; left: 80px; top: 380px; width: 1180px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
-.mode { height: 190px; border-radius: 20px; background: rgba(14,20,27,.82); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 12px; transition: all .25s; }
-.mode svg { width: 54px; height: 54px; margin-bottom: 10px; color: var(--lime); }
-.mode .n { font-family: var(--cond); font-weight: 800; font-size: 38px; white-space: nowrap; text-transform: uppercase; line-height: 1; }
-.mode .s { font-size: 16px; font-weight: 600; color: var(--muted); margin-top: 8px; text-transform: uppercase; letter-spacing: 1px; }
-.mode.on { border-color: var(--lime); background: linear-gradient(180deg, rgba(180,227,61,.16), rgba(14,20,27,.9)); box-shadow: 0 0 40px rgba(180,227,61,.35), inset 0 0 30px rgba(180,227,61,.08); transform: translateY(-6px); }
-.mode.on .s { color: #d9e6b6; }
-.deuce-row { position: absolute; left: 80px; top: 820px; width: 1180px; display: flex; align-items: center; gap: 18px; }
-.deuce-row .lbl { font-size: 20px; font-weight: 700; letter-spacing: 4px; color: var(--muted); width: 170px; }
-.seg { flex: 1; display: flex; border: 2px solid var(--line); border-radius: 16px; overflow: hidden; }
-.seg div { flex: 1; text-align: center; padding: 14px 0; font-family: var(--cond); font-weight: 800; font-size: 34px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); border-right: 2px solid var(--line); }
-.seg div:last-child { border-right: 0; }
-.seg div.on { background: var(--lime); color: #0b1006; }
-.start { position: absolute; left: 80px; top: 920px; width: 1180px; display: flex; align-items: center; gap: 30px; }
-.start .btn { white-space: nowrap; font-family: var(--cond); font-weight: 800; font-size: 40px; letter-spacing: 2px; padding: 12px 40px; background: linear-gradient(180deg, #c6f04e, #96c923); color: #0b1006; border-radius: 12px; box-shadow: 0 10px 40px rgba(180,227,61,.35); }
-.howto { font-size: 21px; font-weight: 600; color: #c3cad3; line-height: 1.6; }
-.howto b { color: var(--lime); }
-.home .racket-art { right: 30px; bottom: 120px; width: 700px; }
-.home .last { position: absolute; right: 80px; top: 300px; width: 520px; padding: 22px 28px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
-.home .last .h { font-size: 16px; font-weight: 700; letter-spacing: 3px; color: var(--muted); }
-.home .last .r { font-family: var(--cond); font-weight: 800; font-size: 38px; text-transform: uppercase; margin-top: 6px; }
-.home .last .r span { color: var(--lime); }
-
 /* ---------- logo / attract ---------- */
 .attract { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .attract img { height: 520px; }
@@ -205,24 +174,8 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 #conn { position: absolute; right: 24px; bottom: 20px; z-index: 60; padding: 8px 18px; border-radius: 20px; background: #a3241a; font-weight: 700; font-size: 20px; }
 .locked-tag { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); font-size: 18px; font-weight: 700; letter-spacing: 3px; color: #ff8b7a; }
 
-/* two-step home menu: dim whichever row is not active */
-.home.step-mode .deuce-row { opacity: .45; }
-.home.step-deuce .modes .mode:not(.on), .home.step-ends .modes .mode:not(.on) { opacity: .3; }
-.home.step-ends .deuce-row .seg, .home.step-deuce .deuce-row .seg { border-color: var(--lime); box-shadow: 0 0 40px rgba(180,227,61,.3); }
-.home .deuce-row, .home .modes .mode { transition: opacity .3s; }
-
 .points.won { color: var(--lime); text-shadow: 0 0 60px rgba(180,227,61,.35); }
 .ov .ce-note { margin-top: 26px; font-family: var(--cond); font-weight: 800; font-size: 56px; letter-spacing: 3px; text-transform: uppercase; padding: 8px 46px; border: 3px solid var(--lime); border-radius: 16px; color: var(--lime); }
-
-/* players' QR set-up card on the home screen */
-.qr-card { position: absolute; right: 80px; top: 400px; width: 520px; padding: 28px; border-radius: 26px; background: var(--panel); border: 2px solid var(--lime); box-shadow: 0 0 50px rgba(180,227,61,.25); display: flex; flex-direction: column; align-items: center; text-align: center; }
-.qr-card .qr { width: 300px; height: 300px; border-radius: 14px; overflow: hidden; }
-.qr-card .qr svg { width: 100%; height: 100%; display: block; }
-.qr-txt .h { font-family: var(--cond); font-weight: 800; font-size: 42px; letter-spacing: 2px; color: var(--lime); margin-top: 18px; line-height: 1; }
-.qr-txt .b { font-size: 21px; font-weight: 600; color: #d6dce3; margin-top: 8px; }
-.qr-txt .c { font-size: 18px; font-weight: 600; color: var(--muted); margin-top: 10px; letter-spacing: 2px; text-transform: uppercase; }
-.qr-txt .c b { color: var(--white); font-size: 24px; letter-spacing: 4px; }
-.home .qr-card ~ .last, .home .last:has(~ .qr-card) { top: 250px; }
 
 .coach-qr { width: 460px; height: 460px; margin-top: 30px; border-radius: 22px; overflow: hidden; box-shadow: 0 0 80px rgba(180,227,61,.35); }
 .coach-qr svg { width: 100%; height: 100%; display: block; }
@@ -233,13 +186,6 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 /* points matches */
 .centre .sets.rnd small { font-size: 70px; color: var(--muted); margin-left: 6px; }
 
-
-/* 10 game modes: 5 columns */
-.modes { grid-template-columns: repeat(5, 1fr) !important; gap: 16px !important; }
-.mode { height: 180px !important; padding: 0 8px !important; }
-.mode svg { width: 46px !important; height: 46px !important; }
-.mode .n { font-size: 31px !important; }
-.mode .s { font-size: 13px !important; }
 
 /* session match list: next match ready */
 .nx-teams .team { justify-content: flex-start; padding-top: 120px; }
@@ -271,7 +217,6 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 .draft-card .ds { font-size: 18px; font-weight: 700; letter-spacing: 3px; color: var(--lime); margin-top: 8px; text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .draft-card .vs { font-family: var(--cond); font-weight: 800; font-style: italic; font-size: 34px; color: var(--muted); margin-top: 10px; }
 .draft-card .dm { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-family: var(--cond); font-weight: 800; font-size: 30px; text-transform: uppercase; color: #d6dce3; }
-.home .draft-card ~ .last, .home .last:has(~ .draft-card) { top: 230px; }
 
 /* full-screen advert (photo or video) */
 .ov.advert { background: #000; z-index: 40; animation: fadein .4s ease; }
@@ -295,3 +240,120 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 .refcall.good .refcall-t { color: var(--lime); }
 .refcall.bad .refcall-t { color: #FF8A7A; }
 @keyframes refpop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- home screen: carousel menu (readable from across the court) ---------- */
+.home { position: absolute; inset: 0; }
+.home .brand { position: absolute; left: 60px; top: 40px; display: flex; align-items: center; gap: 24px; }
+.home .brand img { height: 130px; }
+.home .welcome { font-size: 18px; font-weight: 600; letter-spacing: 6px; color: #cdd3da; }
+.home .venue { font-family: var(--cond); font-weight: 800; font-size: 70px; line-height: .95; text-transform: uppercase; }
+.home .brand .tag { font-family: Georgia, serif; font-style: italic; font-size: 24px; color: var(--lime); margin-top: 4px; }
+.home .court-tag { position: absolute; right: 60px; top: 48px; text-align: right; }
+.home .court-tag .court-name { font-size: 64px; }
+.home .court-tag .clock { font-size: 56px; color: #c3cad3; }
+
+.step-head { position: absolute; left: 0; right: 0; top: 176px; text-align: center; }
+.step-no { font-size: 34px; font-weight: 800; letter-spacing: 10px; color: var(--lime); }
+.step-t { font-family: var(--cond); font-weight: 800; font-size: 84px; line-height: 1; text-transform: uppercase; margin-top: 6px; }
+.chosen { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
+.chosen span { font-family: var(--cond); font-weight: 800; font-size: 32px; text-transform: uppercase; letter-spacing: 1px; padding: 4px 22px; border-radius: 30px; border: 2px solid rgba(180,227,61,.55); color: #d9e6b6; background: rgba(180,227,61,.08); }
+.home.step-mode .car { top: 330px; }
+
+.car { position: absolute; left: 0; right: 0; top: 380px; height: 420px; }
+.car-card { position: absolute; top: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-radius: 34px; background: rgba(14,20,27,.88); border: 3px solid var(--line); }
+.car-card.main { left: 50%; width: 820px; height: 420px; margin-left: -410px; margin-top: -210px; z-index: 2; padding: 0 40px;
+  border: 5px solid var(--lime); background: linear-gradient(180deg, rgba(180,227,61,.2), rgba(14,20,27,.94) 70%);
+  box-shadow: 0 0 90px rgba(180,227,61,.4), inset 0 0 50px rgba(180,227,61,.1); }
+.car-card .ic { color: var(--lime); line-height: 0; }
+.car-card .ic svg { width: 110px; height: 110px; }
+.car-card .ic svg[viewBox="0 0 220 120"] { width: 200px; height: 110px; }
+.car-card .n { font-family: var(--cond); font-weight: 800; font-size: 128px; line-height: .95; text-transform: uppercase; white-space: nowrap; margin-top: 16px; }
+.car-card .s { font-size: 38px; font-weight: 600; color: #d9e6b6; margin-top: 16px; text-transform: uppercase; letter-spacing: 1px; line-height: 1.2; }
+.car-card.side { width: 460px; height: 300px; margin-top: -150px; opacity: .32; padding: 0 26px; filter: saturate(.4); }
+.car-card.side .ic svg { width: 70px; height: 70px; }
+.car-card.side .ic svg[viewBox="0 0 220 120"] { width: 130px; height: 70px; }
+.car-card.side .n { font-size: 66px; margin-top: 10px; white-space: normal; }
+.car-card.side .s { font-size: 22px; color: var(--muted); margin-top: 10px; }
+.car-card.prev { left: 70px; }
+.car-card.next { right: 70px; }
+.car-arrow { position: absolute; top: 50%; margin-top: -90px; font-family: var(--cond); font-weight: 800; font-size: 160px; line-height: 1; color: var(--lime); z-index: 3; text-shadow: 0 0 40px var(--lime-glow); }
+.car-arrow.l { left: 50%; margin-left: -500px; }
+.car-arrow.r { left: 50%; margin-left: 440px; }
+.car-card.in-fwd.main { animation: carInR .35s cubic-bezier(.2,1,.3,1); }
+.car-card.in-back.main { animation: carInL .35s cubic-bezier(.2,1,.3,1); }
+.car-card.in-fwd.side, .car-card.in-back.side { animation: fadein .35s ease; }
+@keyframes carInR { from { transform: translateX(260px) scale(.8); opacity: .3; } }
+@keyframes carInL { from { transform: translateX(-260px) scale(.8); opacity: .3; } }
+.car-dots { position: absolute; left: 0; right: 0; top: 818px; display: flex; justify-content: center; align-items: center; gap: 14px; }
+.home.step-mode .car-dots { top: 770px; }
+.car-dots i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.22); }
+.car-dots i.on { width: 46px; border-radius: 8px; background: var(--lime); box-shadow: 0 0 20px var(--lime-glow); }
+.car-dots span { margin-left: 18px; font-size: 26px; font-weight: 700; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; }
+
+.howto-row { position: absolute; left: 60px; right: 60px; bottom: 70px; display: flex; justify-content: center; gap: 22px; }
+.home.has-qr .howto-row { right: 520px; }
+.ht { flex: 0 1 420px; display: flex; flex-direction: column; align-items: center; padding: 14px 18px 16px; border-radius: 22px; background: rgba(14,20,27,.85); border: 2px solid var(--line); }
+.ht b { font-size: 26px; font-weight: 800; letter-spacing: 5px; color: var(--lime); }
+.ht span { font-family: var(--cond); font-weight: 800; font-size: 52px; line-height: 1.05; text-transform: uppercase; margin-top: 4px; white-space: nowrap; }
+.ht.go { background: linear-gradient(180deg, #c6f04e, #96c923); border-color: transparent; box-shadow: 0 10px 40px rgba(180,227,61,.35); }
+.ht.go b, .ht.go span { color: #0b1006; }
+.home .footer { bottom: 22px; font-size: 18px; }
+
+/* players' QR set-up card: bottom right */
+.qr-card { position: absolute; right: 60px; bottom: 40px; width: 440px; padding: 18px; border-radius: 24px; background: var(--panel); border: 2px solid var(--lime); box-shadow: 0 0 50px rgba(180,227,61,.25); display: flex; align-items: center; gap: 18px; }
+.qr-card .qr { width: 210px; height: 210px; flex: none; border-radius: 12px; overflow: hidden; }
+.qr-card .qr svg { width: 100%; height: 100%; display: block; }
+.qr-txt { text-align: left; }
+.qr-txt .h { font-family: var(--cond); font-weight: 800; font-size: 44px; letter-spacing: 1px; color: var(--lime); line-height: .95; }
+.qr-txt .b { font-size: 20px; font-weight: 600; color: #d6dce3; margin-top: 10px; line-height: 1.3; }
+.qr-txt .c { font-size: 16px; font-weight: 600; color: var(--muted); margin-top: 10px; letter-spacing: 2px; text-transform: uppercase; }
+.qr-txt .c b { color: var(--white); font-size: 24px; letter-spacing: 4px; }
+
+/* live mirror of a phone set-up: big in the middle of the home screen */
+.home .draft-card { left: 50%; right: auto; top: 300px; width: 1300px; margin-left: -650px; padding: 36px 50px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 30px; }
+.home .draft-card .h { grid-column: 1 / -1; font-size: 30px; }
+.home .draft-card .dt { margin-top: 24px; padding: 24px 16px; }
+.home .draft-card .dn { font-size: 96px; }
+.home .draft-card .dp { font-size: 36px; margin-top: 10px; }
+.home .draft-card .ds { font-size: 28px; margin-top: 14px; }
+.home .draft-card .ds .ball { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3ff8a, #b4e33d 55%, #6d8d0d); }
+.home .draft-card .vs { font-size: 80px; margin-top: 24px; }
+.home .draft-card .dm { grid-column: 1 / -1; font-size: 48px; margin-top: 26px; padding-top: 22px; }
+
+/* ---------- bigger in-game text (readable from across the court) ---------- */
+.format { font-size: 24px; margin-top: 8px; }
+.elapsed { font-size: 22px; }
+.score { grid-template-columns: 1fr 390px 1fr; }
+.team-name { max-width: 720px; }
+.players { font-size: 40px; height: 50px; margin-top: 10px; }
+.points { margin-top: 10px; }
+.serve-tag { font-size: 38px; padding: 10px 32px; gap: 16px; }
+.serve-tag .ball { width: 30px; height: 30px; }
+.centre .lbl { font-size: 28px; letter-spacing: 7px; }
+.centre .sets { font-size: 180px; }
+.centre .sets i { height: 130px; }
+.centre .games-box { margin-top: 28px; padding: 16px 30px 12px; }
+.centre .games { font-size: 150px; }
+.centre .games em { font-size: 90px; margin: 0 10px; vertical-align: 24px; }
+.status { top: 784px; }
+.setrow { bottom: 14px; border-radius: 24px; }
+.setrow .names { font-size: 44px; min-width: 300px; padding: 10px 30px; }
+.setrow .col { width: 136px; font-size: 64px; padding: 6px 0; line-height: 1.12; }
+.setrow .col .h { font-size: 19px; line-height: 1.3; }
+.setrow .col sup { font-size: 30px; }
+.has-banner .setrow { transform: translateX(-50%) scale(.8); transform-origin: 50% 100%; bottom: 104px; }
+.has-banner .status { top: 752px; }
+.locked-tag { font-size: 26px; top: 16px; }
+.newmatch .qr { width: 180px; height: 180px; }
+.newmatch .h { font-size: 52px; }
+.newmatch .b { font-size: 27px; }
+.ov .meta { font-size: 30px; }
+.ov .who { font-size: 46px; }
+.swapcard .meta { font-size: 46px; color: #d6dce3; }
+.nx-sub { font-size: 38px; }
+.nx-later { font-size: 42px; }
+.nx-later span { font-size: 24px; }
+.nx-hint { font-size: 32px; }
+.tmr .l { font-size: 22px; }
+.tmr .v { font-size: 96px; }
+.home .draft-card .h { display: none; }

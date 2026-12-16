@@ -31,6 +31,9 @@
     ball: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="currentColor"/><path d="M14 18c10 6 12 22 2 30M50 16c-10 6-12 24 0 32" stroke="#0b1006" stroke-width="4" fill="none"/></svg>',
     infinity: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6"><path d="M20 22c-6 0-11 4-11 10s5 10 11 10c10 0 14-20 24-20 6 0 11 4 11 10s-5 10-11 10c-10 0-14-20-24-20z"/></svg>',
     hash: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M24 8 18 56M46 8 40 56M10 22h46M8 42h46"/></svg>',
+    star: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 4l8.2 17.6L59 24l-14 13.2L48.6 57 32 47.6 15.4 57 19 37.2 5 24l18.8-2.4z"/></svg>',
+    adv: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 50 26 34l10 8 18-24"/><path d="M40 18h14v14"/></svg>',
+    stay: '<svg viewBox="0 0 220 120" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"><rect x="20" y="20" width="180" height="80" rx="10"/><path d="M110 20v80" stroke-dasharray="10 12"/><circle cx="65" cy="60" r="14" fill="currentColor"/><circle cx="155" cy="60" r="14" fill="currentColor"/></svg>',
     swap: '<svg viewBox="0 0 220 120" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M30 40h150M150 12l30 28-30 28"/><path d="M190 80H40M70 52 40 80l30 28"/></svg>',
   };
   const PRESET_ICON = { bo3: 'trophy', bo3stb: 'trophy', bo5: 'trophy2', oneset: 'ball', mini: 'ball', tb7: 'net', stb10: 'net', pts24: 'hash', pts32: 'hash', open: 'infinity' };
@@ -140,31 +143,56 @@
     return `<div class="newmatch${qr ? '' : ' noqr'}">${qr}<div><div class="h">NEW MATCH?</div><div class="b">Hold any button for 1 second${qr ? '<br>or scan with your phone' : ''}</div></div></div>`;
   }
 
+  // ---------- home screen: one big option in the middle, the previous and next ones greyed out either side ----------
+  const DEUCE_INFO = { golden: ['ball', 'One deciding point at 40–40'], star: ['star', 'Two advantages, then a golden point'], advantage: ['adv', 'Win by two clear points'] };
+  const ENDS_INFO = { odd: 'After games 1, 3, 5…', set: 'At the end of each set', never: 'Stay on the same side', '0': 'Stay on the same side', '6': 'After every 6 points played', '8': 'After every 8 points played' };
+  let lastCar = { step: '', idx: -1 };
   function homeScreen() {
     const h = S.home;
-    const last = S.lastResult;
     const step = h.step === 'deuce' || h.step === 'ends' ? h.step : 'mode';
-    const askD = S.settings.askDeuceOnCourt, askE = S.settings.askEndsOnCourt;
-    const ask = step === 'mode' ? (askD || askE) : step === 'deuce' ? askE : false;   // is there another step after this one?
-    const nEnds = askD ? 3 : 2;
+    const steps = ['mode', S.settings.askDeuceOnCourt && 'deuce', S.settings.askEndsOnCourt && 'ends'].filter(Boolean);
+    const si = Math.max(0, steps.indexOf(step)), last = si === steps.length - 1;
     const preset = S.presets.find((p) => p.id === h.preset) || S.presets[0];
-    const what = { mode: 'next mode', deuce: 'next 40–40 rule', ends: 'next option' }[step];
-    const howto = `<b>PRESS</b>: ${what} &nbsp;·&nbsp; <b>DOUBLE-PRESS</b>: ${ask ? 'choose' : 'start match'}<br><b>HOLD</b>: ${step === 'mode' ? 'back to this screen at any time' : 'back to game mode'}`;
-    const title = S.draft ? 'SETTING UP ON A PHONE…' : step === 'mode' ? 'STEP 1 · CHOOSE YOUR GAME MODE'
-      : step === 'deuce' ? 'STEP 2 · ' + esc(preset.name.toUpperCase()) + ' — CHOOSE THE 40–40 RULE'
-      : 'STEP ' + nEnds + ' · ' + esc(preset.name.toUpperCase()) + ' — HOW OFTEN TO CHANGE ENDS';
-    const row = step === 'ends'
-      ? `<div class="deuce-row ends-row"><div class="lbl">CHANGE ENDS</div><div class="seg">${(S.homeEnds || []).map(([k, l]) => `<div class="${k === h.ends ? 'on' : ''}">${esc(l)}</div>`).join('')}</div></div>`
-      : `<div class="deuce-row"><div class="lbl">AT 40–40</div><div class="seg">${['golden', 'star', 'advantage'].map((k) => `<div class="${k === h.deuce ? 'on' : ''}">${esc(S.deuceModes[k].label)}</div>`).join('')}</div></div>`;
-    return `<div class="home step-${step}">
-      <div class="brand"><img class="logo" src="${LOGO}"><div><div class="welcome">WELCOME TO</div><div class="venue">${esc(S.venue)}</div><div class="choose">${title}</div></div></div>
+    let items, cur, title;
+    if (step === 'mode') {
+      items = S.presets.map((p) => ({ k: p.id, icon: PRESET_ICON[p.id] || 'trophy', n: p.name, s: p.sub })); cur = h.preset; title = 'Choose your game mode';
+    } else if (step === 'deuce') {
+      items = ['golden', 'star', 'advantage'].map((k) => ({ k, icon: DEUCE_INFO[k][0], n: S.deuceModes[k].label, s: DEUCE_INFO[k][1] })); cur = h.deuce; title = 'What happens at 40–40?';
+    } else {
+      items = (S.homeEnds || []).map(([k, l]) => ({ k, icon: k === 'never' || k === '0' ? 'stay' : 'swap', n: l, s: ENDS_INFO[k] || '' })); cur = h.ends; title = 'How often do you change ends?';
+    }
+    const n = items.length, idx = Math.max(0, items.findIndex((x) => x.k === cur));
+    let anim = '';
+    if (lastCar.step === step && lastCar.idx !== idx && lastCar.idx >= 0) anim = (idx - lastCar.idx + n) % n === 1 ? ' in-fwd' : ' in-back';
+    lastCar = { step, idx };
+    const fit = (t, cls) => cls === 'main' ? ` style="font-size:${Math.min(128, Math.floor(1480 / Math.max(1, t.length)))}px"` : '';   // long names shrink to fit the big card
+    const card = (x, cls) => `<div class="car-card ${cls}${anim}"><div class="ic">${ICONS[x.icon] || ''}</div><div class="n"${fit(x.n, cls)}>${esc(x.n)}</div><div class="s">${esc(x.s)}</div></div>`;
+    const prev = items[(idx - 1 + n) % n], next = items[(idx + 1) % n];
+    const chosen = [step !== 'mode' && preset.name, step === 'ends' && S.settings.askDeuceOnCourt && S.deuceModes[h.deuce] && S.deuceModes[h.deuce].label].filter(Boolean);
+    const carousel = S.draft ? draftCard() : `
+      <div class="car">
+        ${n > 2 ? card(prev, 'side prev') : ''}${n > 1 ? card(next, 'side next') : ''}
+        ${n > 1 ? `<div class="car-arrow l">‹</div><div class="car-arrow r">›</div>` : ''}
+        ${card(items[idx], 'main')}
+      </div>
+      <div class="car-dots">${items.map((x, i) => `<i class="${i === idx ? 'on' : ''}"></i>`).join('')}<span>${idx + 1} of ${n}</span></div>`;
+    const qr = S.play && S.play.enabled && S.play.url && !S.draft;
+    return `<div class="home step-${step}${qr ? ' has-qr' : ''}">
+      <div class="brand"><img class="logo" src="${LOGO}"><div><div class="welcome">WELCOME TO</div><div class="venue">${esc(S.venue)}</div><div class="tag">${esc(S.tagline)}</div></div></div>
       <div class="court-tag"><div class="court-name">${esc(S.court)}</div><div class="clock cond" data-clock style="font-weight:700">${fmtClock()}</div></div>
-
-      <div class="modes">${S.presets.map((p) => `<div class="mode${p.id === h.preset ? ' on' : ''}">${ICONS[PRESET_ICON[p.id] || 'trophy']}<div class="n">${esc(p.name)}</div><div class="s">${esc(p.sub)}</div></div>`).join('')}</div>
-      ${row}
-      <div class="start"><div class="btn">${ask ? 'DOUBLE-PRESS TO CHOOSE ›' : 'DOUBLE-PRESS TO START ›'}</div><div class="howto">${howto}</div></div>
-      ${S.draft ? draftCard() : S.play && S.play.enabled && S.play.url ? qrCard() : '<img class="racket-art" src="/assets/racket.svg">'}
-      <div class="footer"><div>${esc(S.footer)}</div><div class="tag">${esc(S.tagline)}</div></div>
+      <div class="step-head">
+        <div class="step-no">${S.draft ? 'SETTING UP ON A PHONE…' : `STEP ${si + 1} OF ${steps.length}`}</div>
+        ${S.draft ? '' : `<div class="step-t">${title}</div>`}
+        ${chosen.length && !S.draft ? `<div class="chosen">${chosen.map((c) => `<span>✓ ${esc(c)}</span>`).join('')}</div>` : ''}
+      </div>
+      ${carousel}
+      ${S.draft ? '' : `<div class="howto-row">
+        <div class="ht"><b>PRESS</b><span>${step === 'mode' ? 'Next mode' : 'Next option'}</span></div>
+        <div class="ht go"><b>DOUBLE-PRESS</b><span>${last ? 'Start match' : 'Choose'}</span></div>
+        <div class="ht"><b>HOLD</b><span>${step === 'mode' ? 'Home, any time' : 'Back to game mode'}</span></div>
+      </div>`}
+      ${qr ? qrCard() : ''}
+      <div class="footer"><div>${esc(S.footer)}</div></div>
     </div>`;
   }
 
@@ -178,7 +206,7 @@
   }
   function qrCard() {
     if (!S.play || !S.play.enabled || !S.play.url) return '';
-    return `<div class="qr-card"><div class="qr">${qrSvg(S.play.url)}</div><div class="qr-txt"><div class="h">OR SCAN TO SET UP</div><div class="b">your match with your own team names</div><div class="c">Court code <b>${esc(S.play.code)}</b></div></div></div>`;
+    return `<div class="qr-card"><div class="qr">${qrSvg(S.play.url)}</div><div class="qr-txt"><div class="h">OR SCAN<br>TO SET UP</div><div class="b">with your own<br>team names</div><div class="c">Code <b>${esc(S.play.code)}</b></div></div></div>`;
   }
 
   // live mirror of what players are choosing on their phone
