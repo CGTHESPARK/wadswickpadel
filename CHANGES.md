@@ -1,5 +1,8 @@
 # What's new
 
+## 1.12.0
+- Faster replay: the last 30 seconds are got ready in the background a few seconds after every point, so Replay starts almost instantly and ends at the moment the point was scored. The TV shows 'Replay coming up…' while it loads. Settings → CCTV replay shows how long UniFi takes per clip.
+
 ## 1.11.0
 - Replay has two buttons on the Ref tab: On phone, or On TV (full-screen with a REPLAY label). The TV goes back to the score when the clip ends, when the ref taps Stop TV replay, or when the next point is scored.
 

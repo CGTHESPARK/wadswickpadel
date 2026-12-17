@@ -275,9 +275,10 @@
         <div class="meta" data-until="${f.until}" data-prefix="Closes in "></div></div>` };
     }
     if (d.call) return { key: 'call' + d.call.at, html: `<div class="ov refcall ${esc(d.call.tone)}"><div class="refcall-box"><div class="refcall-k">Referee</div><div class="refcall-t">${esc(d.call.text)}</div></div></div>` };
+    if (d.replay && d.replay.loading) return { key: 'rpl' + d.replay.ticket, html: `<div class="rp-coming"><i></i>REPLAY COMING UP…</div>` };
     if (d.replay) {
-      const id = d.replay.id;
-      return { key: 'rp' + id, html: `<div class="ov replay"><video src="${BASE}/api/replay/tv/${id}.mp4" autoplay muted playsinline onended="__rpDone(${id})" onerror="__rpDone(${id})"></video><div class="rp-tag"><i></i>REPLAY</div></div>` };
+      const id = d.replay.id, len = d.replay.secs || 20;
+      return { key: 'rp' + id, html: `<div class="ov replay"><video src="${BASE}/api/replay/tv/${id}.mp4" autoplay muted playsinline onloadedmetadata="if(this.duration>${len}+1)this.currentTime=this.duration-${len}" onended="__rpDone(${id})" onerror="__rpDone(${id})"></video><div class="rp-tag"><i></i>REPLAY</div></div>` };
     }
     const ad = d.ad;
     if (ad) {

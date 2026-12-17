@@ -365,3 +365,7 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
   background: rgba(10,14,18,.82); border: 3px solid var(--lime); font-family: var(--cond); font-weight: 800; font-size: 64px; letter-spacing: 4px; color: var(--white); }
 .rp-tag i { width: 30px; height: 30px; border-radius: 50%; background: #ff4b3a; box-shadow: 0 0 20px #ff4b3a; animation: rpblink 1s steps(2) infinite; }
 @keyframes rpblink { 50% { opacity: .25; } }
+
+.rp-coming { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); z-index: 45; display: flex; align-items: center; gap: 18px; padding: 14px 40px 14px 30px; border-radius: 50px;
+  background: rgba(10,14,18,.92); border: 3px solid var(--lime); font-family: var(--cond); font-weight: 800; font-size: 56px; letter-spacing: 3px; color: var(--white); box-shadow: 0 0 60px rgba(180,227,61,.3); animation: fadein .25s ease; }
+.rp-coming i { width: 26px; height: 26px; border-radius: 50%; background: #ff4b3a; box-shadow: 0 0 20px #ff4b3a; animation: rpblink 1s steps(2) infinite; }

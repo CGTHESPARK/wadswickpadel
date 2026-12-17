@@ -54,7 +54,7 @@
   $('refServe').addEventListener('click', (e) => { const b = e.target.closest('[data-rs]'); if (!b) return; const [t, p] = b.dataset.rs.split(':').map(Number); api({ type: 'override', op: 'setServer', team: t, player: p }); if (navigator.vibrate) navigator.vibrate(15); });
   let refKey = '';
   // ---------------- CCTV replay ----------------
-  let rpLen = +(localStorage.getItem('rpLen') || 0), rpUrl = null, rpBusy = false, rpFilled = false;
+  let rpLen = +(localStorage.getItem('rpLen') || 0), rpUrl = null, rpBusy = false, rpFilled = false, rpOff = 0;
   $('rpLen').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (!d) return; rpLen = +d.dataset.v; try { localStorage.setItem('rpLen', rpLen); } catch { } renderReplay(); });
   function rbShow(on) { $('replayBox').classList.toggle('hidden', !on); if (!on) { const v = $('rbVideo'); v.pause(); v.removeAttribute('src'); v.load(); if (rpUrl) URL.revokeObjectURL(rpUrl); rpUrl = null; } }
   $('rpGo').onclick = async () => {
@@ -66,10 +66,11 @@
       const r = await fetch(BASE + '/api/replay?secs=' + secs, { credentials: 'same-origin' });
       if (r.status === 401) { rbShow(false); showLogin(); return; }
       if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'The replay failed (' + r.status + ')'); }
+      rpOff = 0;
       const blob = await r.blob();
       if ($('replayBox').classList.contains('hidden')) return;     // closed while loading
       rpUrl = URL.createObjectURL(blob);
-      const v = $('rbVideo'); v.src = rpUrl; v.playbackRate = 1; $('rbWait').classList.add('hidden');
+      const v = $('rbVideo'); v.onloadedmetadata = () => { rpOff = v.duration > secs + 1 ? v.duration - secs : 0; v.currentTime = rpOff; }; v.src = rpUrl; v.playbackRate = 1; $('rbWait').classList.add('hidden');
       v.play().catch(() => { });
     } catch (e) { $('rbWait').innerHTML = '<span style="color:#ff8a7a">' + esc(e.message) + '</span>'; }
     finally { rpBusy = false; }
@@ -79,12 +80,12 @@
   $('rpTv').onclick = async () => {
     if (S.display && S.display.replay) { api({ type: 'replayTvStop' }); return; }
     if (rpTvBusy) return; rpTvBusy = true; renderReplay();
-    $('rpTvMsg').textContent = 'Getting the footage and sending it to the TV…';
+    $('rpTvMsg').textContent = 'Sending the replay to the TV…';
     const j = await api({ type: 'replayTv', secs: rpLen || (S.replay && S.replay.seconds) || 20 });
     rpTvBusy = false; $('rpTvMsg').innerHTML = j && j.error ? '<span style="color:#ff8a7a">' + esc(j.error) + '</span>' : ''; renderReplay();
   };
-  $('rbAgain').onclick = () => { const v = $('rbVideo'); if (!v.src) return; v.currentTime = 0; v.play().catch(() => { }); };
-  $('rbSlow').onclick = () => { const v = $('rbVideo'); const slow = !$('rbSlow').classList.contains('on'); $('rbSlow').classList.toggle('on', slow); v.playbackRate = slow ? 0.4 : 1; if (v.src) { v.currentTime = 0; v.play().catch(() => { }); } };
+  $('rbAgain').onclick = () => { const v = $('rbVideo'); if (!v.src) return; v.currentTime = rpOff; v.play().catch(() => { }); };
+  $('rbSlow').onclick = () => { const v = $('rbVideo'); const slow = !$('rbSlow').classList.contains('on'); $('rbSlow').classList.toggle('on', slow); v.playbackRate = slow ? 0.4 : 1; if (v.src) { v.currentTime = rpOff; v.play().catch(() => { }); } };
   $('rpOn').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (d) api({ type: 'replaySettings', value: { enabled: d.dataset.v === '1' } }); });
   $('rpFind').onclick = async () => {
     $('rpMsg').textContent = 'Connecting to the UniFi console…';
@@ -97,6 +98,7 @@
     $('rpMsg').textContent = `Connected — ${j.cameras.length} camera${j.cameras.length === 1 ? '' : 's'} found. Pick the one over this court.`;
   };
   $('rpCam').onchange = () => { const o = $('rpCam').selectedOptions[0]; api({ type: 'replaySettings', value: { camera: $('rpCam').value, cameraName: o && o.value ? o.textContent.replace(/ \(offline\)$/, '') : '' } }).then(() => toast('Camera saved')); };
+  $('rpPre').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (d) api({ type: 'replaySettings', value: { prefetch: d.dataset.v === '1' } }); });
   $('rpSecs').onchange = () => api({ type: 'replaySettings', value: { seconds: +$('rpSecs').value } });
   $('rpQ').onchange = () => api({ type: 'replaySettings', value: { quality: +$('rpQ').value } });
   function renderReplay() {
@@ -105,7 +107,9 @@
     const secs = rpLen || r.seconds || 20;
     setSeg('rpLen', String(secs));
     const onTv = !!(S.display && S.display.replay);
-    $('rpTv').textContent = rpTvBusy ? 'Sending…' : onTv ? '■ Stop TV replay' : '📺 On TV'; $('rpTv').classList.toggle('stop', onTv);
+    $('rpTv').textContent = onTv ? '■ Stop TV replay' : rpTvBusy ? 'Sending…' : '📺 On TV'; $('rpTv').classList.toggle('stop', onTv);
+    if (r.lastFetch !== undefined) $('rpSpeed').textContent = r.lastFetch ? `Last clip from UniFi: ${r.lastFetch.mb} MB in ${(r.lastFetch.ms / 1000).toFixed(1)} s` : '';
+    if (r.prefetch !== undefined) setSeg('rpPre', r.prefetch ? '1' : '0');
     if (r.host === undefined) return;            // settings are only sent to a logged-in coach
     setSeg('rpOn', r.enabled ? '1' : '0');
     if (!rpFilled) {

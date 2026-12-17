@@ -44,7 +44,7 @@ const DEFAULT_CONFIG = {
   buttons: [],                       // [{ addr, slot: 'end1'|'end2'|'teamA'|'teamB'|'undo', label }]
   timing: { doubleMs: 600, holdMs: 1000, longHoldMs: 10000 },  // long hold shows the coach-login QR code   // double-press window and hold time for the Flic buttons
   // coach instant replay from the court's UniFi Protect camera (off until set up)
-  replay: { enabled: false, host: '', username: '', password: '', camera: '', cameraName: '', seconds: 20, quality: 1, lagSeconds: 2 },
+  replay: { enabled: false, host: '', username: '', password: '', camera: '', cameraName: '', seconds: 20, quality: 1, lagSeconds: 2, prefetch: true },
   askEndsOnCourt: true,                       // then ask how often to change ends
   askDeuceOnCourt: true,                      // on the mode-select screen, ask for the 40-40 rule after the game mode
   overlays: { setWonSeconds: 5, matchWonSeconds: 300, changeEndsSeconds: 5, idleResetMinutes: 20, callSeconds: 2.5 },   // idle: a match left with no points scored goes back to the home screen   // pop-up screens clear themselves after these
@@ -290,7 +290,8 @@ function saveResult() {
 
 function point(team, source) {
   if (!rt.match || rt.match.status !== 'playing') return false;
-  if (rt.display.replay) rt.display.replay = null;   // a new point ends any replay on the TV
+  if (rt.display.replay && !rt.display.replay.loading) rt.display.replay = null;   // a new point ends a replay that's playing on the TV
+  setTimeout(prepareReplay, 0);
   return commit(E.addPoint(rt.match, team), `Point ${rt.match.teams[team].name}${source ? ' (' + source + ')' : ''}`);
 }
 function undo(source) {
@@ -389,24 +390,65 @@ function homeStartRules() {
 const protect = new Protect({});
 function protectSync() { const r = config.replay; protect.set({ host: r.host, username: r.username, password: r.password }); }
 setTimeout(protectSync, 0);
+// Clips are got ready in the background after every point, so Replay starts straight away.
+// One 30 s clip is fetched a few seconds after each point (once Protect has saved it), ending just after the point.
+// Replay then plays its last 10/15/20/30 s. If there's no fresh clip, it's fetched there and then.
+const READY_SECS = 30;
+let ready = null;   // { at, gen, pending: Promise<Buffer>, buf }
+let readyGen = 0;
+function replayOn() { const r = config.replay; return r.enabled && r.camera && protect.ready(); }
+function prepareReplay() {
+  if (!replayOn() || config.replay.prefetch === false) return;
+  const at = Date.now(), gen = ++readyGen, r = config.replay;
+  const end = at + 1000, start = end - READY_SECS * 1000;
+  const item = { at, gen, buf: null };
+  item.pending = new Promise((ok) => setTimeout(ok, ((r.lagSeconds || 2) + 1.5) * 1000))
+    .then(() => fetchClip(start, end))
+    .then((buf) => { item.buf = buf; return buf; });
+  item.pending.catch(() => { if (ready === item) ready = null; });
+  ready = item;
+}
+async function fetchClip(start, end) {
+  const r = config.replay, t0 = Date.now();
+  let mp4;
+  try { mp4 = await protect.clip(r.camera, start, end, r.quality); }
+  catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); mp4 = await protect.clip(r.camera, start, end, r.quality); }   // newest footage can take a moment to be saved
+  lastFetch = { ms: Date.now() - t0, mb: +(mp4.length / 1048576).toFixed(1) };
+  return mp4;
+}
+let lastFetch = null;
+// → { buf, offset } where offset is where in the clip to start playing
 async function replayClip(secs) {
   const r = config.replay;
   if (!r.enabled) throw new Error('CCTV replay is switched off (Settings → CCTV replay)');
   if (!r.camera) throw new Error('No camera chosen for this court yet (Settings → CCTV replay)');
-  const len = Math.max(5, Math.min(60, +secs || r.seconds || 20));
-  const end = Date.now() - (r.lagSeconds || 2) * 1000, start = end - len * 1000;
-  let mp4;
-  try { mp4 = await protect.clip(r.camera, start, end, r.quality); }
-  catch (e) { await new Promise((ok) => setTimeout(ok, 3000)); mp4 = await protect.clip(r.camera, start, end, r.quality); }   // newest footage can take a moment to be saved
-  addLog('replay', `Replay: last ${len} s from ${r.cameraName || 'camera'}`);
-  return mp4;
+  const len = Math.max(5, Math.min(READY_SECS, +secs || r.seconds || 20));
+  const t0 = Date.now();
+  if (ready && Date.now() - ready.at < 120000) {
+    try {
+      const buf = ready.buf || await ready.pending;
+      addLog('replay', `Replay: last ${len} s of the last point (ready in ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+      return { buf, offset: READY_SECS - len, ready: true };
+    } catch { /* fall back to fetching now */ }
+  }
+  const end = Date.now() - (r.lagSeconds || 2) * 1000;
+  const buf = await fetchClip(end - len * 1000, end);
+  addLog('replay', `Replay: last ${len} s from ${r.cameraName || 'camera'} (fetched in ${((Date.now() - t0) / 1000).toFixed(1)} s, ${lastFetch.mb} MB)`);
+  return { buf, offset: 0, ready: false };
 }
 let tvClip = null;   // { id, buf } — the clip the TV is playing
 function stopTvReplay(id) { if (rt.display.replay && (id === undefined || rt.display.replay.id === id)) { rt.display.replay = null; changed(); } }
 async function replayOnTv(secs) {
-  const buf = await replayClip(secs), id = Date.now(), len = Math.max(5, Math.min(60, +secs || config.replay.seconds || 20));
-  tvClip = { id, buf };
-  rt.display.replay = { id, secs: len };
+  const len = Math.max(5, Math.min(READY_SECS, +secs || config.replay.seconds || 20));
+  const ticket = Date.now();
+  rt.display.replay = { loading: true, ticket, secs: len }; changed();   // "Replay coming up" on the TV straight away
+  let got;
+  try { got = await replayClip(len); }
+  catch (e) { if (rt.display.replay && rt.display.replay.ticket === ticket) { rt.display.replay = null; changed(); } throw e; }
+  if (!rt.display.replay || rt.display.replay.ticket !== ticket) return;   // stopped while loading
+  const id = Date.now();
+  tvClip = { id, buf: got.buf };
+  rt.display.replay = { id, secs: len, offset: got.offset };
   setTimeout(() => stopTvReplay(id), (len + 8) * 1000);   // safety: never stays up longer than the clip
   changed();
 }
@@ -652,7 +694,7 @@ function publicState(full) {
     flic: { enabled: config.flicd.enabled, connected: flicStatus.connected, error: flicStatus.error, pairing: flicStatus.pairing },
     ads: full ? config.ads : { enabled: config.ads.enabled },
     sounds: full ? config.sounds : null,
-    replay: full ? { enabled: config.replay.enabled, host: config.replay.host, username: config.replay.username, hasPassword: !!config.replay.password, camera: config.replay.camera, cameraName: config.replay.cameraName, seconds: config.replay.seconds, quality: config.replay.quality } : { enabled: config.replay.enabled && !!config.replay.camera },
+    replay: full ? { enabled: config.replay.enabled, host: config.replay.host, username: config.replay.username, hasPassword: !!config.replay.password, prefetch: config.replay.prefetch !== false, lastFetch, camera: config.replay.camera, cameraName: config.replay.cameraName, seconds: config.replay.seconds, quality: config.replay.quality } : { enabled: config.replay.enabled && !!config.replay.camera },
     settings: { overlays: config.overlays, timing: config.timing, askDeuceOnCourt: config.askDeuceOnCourt, askEndsOnCourt: config.askEndsOnCourt !== false, defaults: config.defaults, teamNames: config.teamNames, tv: config.tv },
     sideModes: E.SIDE_MODES,
     queue: rt.queue,
@@ -820,6 +862,7 @@ function command(c) {
       if (typeof v.camera === 'string') { r.camera = v.camera.slice(0, 60); r.cameraName = String(v.cameraName || '').slice(0, 60); }
       if (v.seconds !== undefined) r.seconds = Math.max(5, Math.min(60, Math.round(+v.seconds || 20)));
       if (v.quality !== undefined && [0, 1, 2].includes(+v.quality)) r.quality = +v.quality;
+      if (typeof v.prefetch === 'boolean') r.prefetch = v.prefetch;
       protectSync(); saveConfig(); changed(); break;
     }
     case 'replayTv': return replayOnTv(c.secs).then(() => ({ ok: true })).catch((e) => ({ error: e.message }));
@@ -1122,7 +1165,7 @@ const server = http.createServer(async (req, res) => {
       catch (e) { return send(res, 200, { error: e.message }); }
     }
     if (p === '/api/replay') {
-      try { const mp4 = await replayClip(url.searchParams.get('secs')); return send(res, 200, mp4, { 'Content-Type': 'video/mp4', 'Content-Length': mp4.length }); }
+      try { const c = await replayClip(url.searchParams.get('secs')); return send(res, 200, c.buf, { 'Content-Type': 'video/mp4', 'Content-Length': c.buf.length, 'X-Replay-Offset': String(c.offset) }); }
       catch (e) { return send(res, 502, { error: e.message }); }
     }
     if (p === '/api/config') return send(res, 200, { buttonKey: config.buttonKey, addresses: lanAddresses(), port: config.port });

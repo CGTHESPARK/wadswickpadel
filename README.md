@@ -277,4 +277,4 @@ Set up once per court in **Settings → CCTV replay**:
 2. Enter the console's address (e.g. `192.168.24.1`), that username and password, and tap **Save and find cameras**.
 3. Choose the camera over this court. Pick a default length and quality (Medium is a good balance).
 
-The scoreboard asks Protect for the clip when Replay is pressed, so it needs Protect to be recording that camera. The newest 2 seconds are skipped, because Protect takes a moment to save them. The password is stored only on this court's Pi and is never shown in the coach panel.
+A few seconds after every point, the scoreboard quietly fetches the last 30 seconds from Protect, so Replay starts almost instantly and ends at the moment the point was scored (switch this off with *Get the replay ready after every point*). If there is no fresh clip, it is fetched when Replay is pressed. Protect must be recording that camera. The password is stored only on this court's Pi and is never shown in the coach panel.
