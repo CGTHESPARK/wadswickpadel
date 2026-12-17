@@ -357,3 +357,11 @@ body { font-family: var(--sans); color: var(--white); -webkit-font-smoothing: an
 .tmr .l { font-size: 22px; }
 .tmr .v { font-size: 96px; }
 .home .draft-card .h { display: none; }
+
+/* ---------- CCTV replay on the TV ---------- */
+.ov.replay { background: #000; z-index: 45; animation: fadein .3s ease; }
+.ov.replay video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.rp-tag { position: absolute; left: 50px; top: 40px; display: flex; align-items: center; gap: 18px; padding: 12px 34px 12px 26px; border-radius: 50px;
+  background: rgba(10,14,18,.82); border: 3px solid var(--lime); font-family: var(--cond); font-weight: 800; font-size: 64px; letter-spacing: 4px; color: var(--white); }
+.rp-tag i { width: 30px; height: 30px; border-radius: 50%; background: #ff4b3a; box-shadow: 0 0 20px #ff4b3a; animation: rpblink 1s steps(2) infinite; }
+@keyframes rpblink { 50% { opacity: .25; } }

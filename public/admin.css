@@ -247,3 +247,7 @@ details.adv summary { cursor: pointer; font-weight: 700; color: var(--muted); }
 .replay-box .rb-btns { display: flex; gap: 10px; }
 .replay-box .rb-btns button { height: 56px; font-size: 16px; }
 .replay-box .rb-btns button.on { background: var(--lime); color: #0b1006; border-color: var(--lime); }
+
+.replay-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.replay-btns .replay-go { width: 100%; }
+#rpTv.stop { background: #ff6a55; border-color: #ff6a55; color: #fff; }

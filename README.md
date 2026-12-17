@@ -270,7 +270,7 @@ node tools/mock-flicd.js           # fake Flic daemon: type 1-4 (press), d1 (dou
 
 ## CCTV replay (UniFi Protect)
 
-The Ref tab can show a **Replay** button that plays the last 10–30 seconds from the court's camera on the coach's phone (not on the TV), with *Play again* and *Slow motion*.
+The Ref tab can show **Replay** buttons that play the last 10–30 seconds from the court's camera **on the phone** (with *Play again* and *Slow motion*) or **full-screen on the TV** with a REPLAY label. The TV goes back to the score when the clip ends, when *Stop TV replay* is tapped, or when the next point is scored.
 
 Set up once per court in **Settings → CCTV replay**:
 1. On the UniFi console, create a **local** user (not a UI.com account) with **view-only** access to Protect.

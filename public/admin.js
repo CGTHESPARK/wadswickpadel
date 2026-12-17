@@ -75,6 +75,14 @@
     finally { rpBusy = false; }
   };
   $('rbClose').onclick = () => rbShow(false);
+  let rpTvBusy = false;
+  $('rpTv').onclick = async () => {
+    if (S.display && S.display.replay) { api({ type: 'replayTvStop' }); return; }
+    if (rpTvBusy) return; rpTvBusy = true; renderReplay();
+    $('rpTvMsg').textContent = 'Getting the footage and sending it to the TV…';
+    const j = await api({ type: 'replayTv', secs: rpLen || (S.replay && S.replay.seconds) || 20 });
+    rpTvBusy = false; $('rpTvMsg').innerHTML = j && j.error ? '<span style="color:#ff8a7a">' + esc(j.error) + '</span>' : ''; renderReplay();
+  };
   $('rbAgain').onclick = () => { const v = $('rbVideo'); if (!v.src) return; v.currentTime = 0; v.play().catch(() => { }); };
   $('rbSlow').onclick = () => { const v = $('rbVideo'); const slow = !$('rbSlow').classList.contains('on'); $('rbSlow').classList.toggle('on', slow); v.playbackRate = slow ? 0.4 : 1; if (v.src) { v.currentTime = 0; v.play().catch(() => { }); } };
   $('rpOn').addEventListener('click', (e) => { const d = e.target.closest('[data-v]'); if (d) api({ type: 'replaySettings', value: { enabled: d.dataset.v === '1' } }); });
@@ -95,7 +103,9 @@
     const r = S.replay || {};
     $('refReplayCard').classList.toggle('hidden', !(r.enabled && (r.camera !== undefined ? r.camera : true)));
     const secs = rpLen || r.seconds || 20;
-    setSeg('rpLen', String(secs)); $('rpLenTxt').textContent = secs;
+    setSeg('rpLen', String(secs));
+    const onTv = !!(S.display && S.display.replay);
+    $('rpTv').textContent = rpTvBusy ? 'Sending…' : onTv ? '■ Stop TV replay' : '📺 On TV'; $('rpTv').classList.toggle('stop', onTv);
     if (r.host === undefined) return;            // settings are only sent to a logged-in coach
     setSeg('rpOn', r.enabled ? '1' : '0');
     if (!rpFilled) {

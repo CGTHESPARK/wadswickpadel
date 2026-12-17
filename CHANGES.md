@@ -1,5 +1,8 @@
 # What's new
 
+## 1.11.0
+- Replay has two buttons on the Ref tab: On phone, or On TV (full-screen with a REPLAY label). The TV goes back to the score when the clip ends, when the ref taps Stop TV replay, or when the next point is scored.
+
 ## 1.10.0
 - New TV home screen: one big option in the middle, with the previous and next ones greyed out either side, for every step (game mode, 40–40 rule, change of ends). Step number, the choices made so far, and big Press / Double-press / Hold instructions.
 - Bigger in-game text: player names, serving tag, sets and games, the set-by-set panel, change ends, set won and the New match card. Logo, tagline and footer stay small.

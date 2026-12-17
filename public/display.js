@@ -261,6 +261,7 @@
   function winnerName(n) { const fs = Math.min(250, Math.floor(1700 / (0.5 * Math.max(1, n.length)))); return `<div class="winner" style="font-size:${fs}px">${esc(n)}</div>`; }
 
   // the TV tells the scoreboard when an advert video has finished
+  window.__rpDone = (id) => { if (window.top !== window) return; fetch(BASE + '/api/replay/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {}); };   // only the real TV ends it
   window.__adDone = (started) => { fetch(BASE + '/api/ad/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ started }) }).catch(() => {}); };
   function overlayHtml() {
     const d = S.display, v = S.match, f = d.flash;
@@ -274,6 +275,10 @@
         <div class="meta" data-until="${f.until}" data-prefix="Closes in "></div></div>` };
     }
     if (d.call) return { key: 'call' + d.call.at, html: `<div class="ov refcall ${esc(d.call.tone)}"><div class="refcall-box"><div class="refcall-k">Referee</div><div class="refcall-t">${esc(d.call.text)}</div></div></div>` };
+    if (d.replay) {
+      const id = d.replay.id;
+      return { key: 'rp' + id, html: `<div class="ov replay"><video src="${BASE}/api/replay/tv/${id}.mp4" autoplay muted playsinline onended="__rpDone(${id})" onerror="__rpDone(${id})"></video><div class="rp-tag"><i></i>REPLAY</div></div>` };
+    }
     const ad = d.ad;
     if (ad) {
       const src = esc(ad.url.startsWith('/uploads/') ? BASE + ad.url : ad.url);

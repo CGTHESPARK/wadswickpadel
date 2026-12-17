@@ -290,6 +290,7 @@ function saveResult() {
 
 function point(team, source) {
   if (!rt.match || rt.match.status !== 'playing') return false;
+  if (rt.display.replay) rt.display.replay = null;   // a new point ends any replay on the TV
   return commit(E.addPoint(rt.match, team), `Point ${rt.match.teams[team].name}${source ? ' (' + source + ')' : ''}`);
 }
 function undo(source) {
@@ -399,6 +400,15 @@ async function replayClip(secs) {
   catch (e) { await new Promise((ok) => setTimeout(ok, 3000)); mp4 = await protect.clip(r.camera, start, end, r.quality); }   // newest footage can take a moment to be saved
   addLog('replay', `Replay: last ${len} s from ${r.cameraName || 'camera'}`);
   return mp4;
+}
+let tvClip = null;   // { id, buf } — the clip the TV is playing
+function stopTvReplay(id) { if (rt.display.replay && (id === undefined || rt.display.replay.id === id)) { rt.display.replay = null; changed(); } }
+async function replayOnTv(secs) {
+  const buf = await replayClip(secs), id = Date.now(), len = Math.max(5, Math.min(60, +secs || config.replay.seconds || 20));
+  tvClip = { id, buf };
+  rt.display.replay = { id, secs: len };
+  setTimeout(() => stopTvReplay(id), (len + 8) * 1000);   // safety: never stays up longer than the clip
+  changed();
 }
 function queueNext() { return rt.queue ? rt.queue.matches.find((x) => x.status === 'pending') : null; }
 function startQueued(n) {
@@ -812,6 +822,8 @@ function command(c) {
       if (v.quality !== undefined && [0, 1, 2].includes(+v.quality)) r.quality = +v.quality;
       protectSync(); saveConfig(); changed(); break;
     }
+    case 'replayTv': return replayOnTv(c.secs).then(() => ({ ok: true })).catch((e) => ({ error: e.message }));
+    case 'replayTvStop': stopTvReplay(); break;
     case 'replayCameras': return protect.cameras().then((cams) => ({ ok: true, cameras: cams })).catch((e) => ({ error: e.message }));
     case 'updateSettings':
       if (typeof c.repo === 'string') config.updates.repo = c.repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '').slice(0, 100);
@@ -941,8 +953,8 @@ const server = http.createServer(async (req, res) => {
       const body = req.method === 'GET' ? null : await readBody(req, big ? 600 * 1024 * 1024 : 12 * 1024 * 1024);
       const hdr = req.headers['content-type'] ? { 'content-type': req.headers['content-type'] } : {};
       try {
-        let r = await peerRaw(i, req.method, rest + url.search, body, hdr, isStream || big ? 0 : 8000);
-        if (r.statusCode === 401 && peer.password) { await readAll(r); await peerLogin(i); r = await peerRaw(i, req.method, rest + url.search, body, hdr, isStream || big ? 0 : 8000); }
+        let r = await peerRaw(i, req.method, rest + url.search, body, hdr, isStream || big ? 0 : rest === "/api/cmd" ? 70000 : 8000);
+        if (r.statusCode === 401 && peer.password) { await readAll(r); await peerLogin(i); r = await peerRaw(i, req.method, rest + url.search, body, hdr, isStream || big ? 0 : rest === "/api/cmd" ? 70000 : 8000); }
         res.writeHead(r.statusCode, { 'Content-Type': r.headers['content-type'] || 'application/json', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
         r.pipe(res);
         req.on('close', () => r.destroy());
@@ -1043,6 +1055,24 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/display/hello' && req.method === 'POST') {
       const b = await readJson(req);
       if (isLocal(req)) { const was = rt.tvScreen && rt.tvScreen.version; rt.tvScreen = { version: String(b.version || '').slice(0, 20), at: Date.now() }; if (was !== rt.tvScreen.version) changed(); }
+      return send(res, 200, { ok: true });
+    }
+    // the TV's replay clip: for the TV itself or a logged-in coach
+    const rpm = p.match(/^\/api\/replay\/tv\/(\d+)\.mp4$/);
+    if (rpm) {
+      if (!isLocal(req) && !authed(req)) return send(res, 401, { error: 'login required' });
+      if (!tvClip || String(tvClip.id) !== rpm[1]) return send(res, 404, { error: 'replay gone' });
+      const buf = tvClip.buf, m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      if (m) {
+        const a = m[1] ? +m[1] : buf.length - +m[2], b = m[1] && m[2] ? Math.min(+m[2], buf.length - 1) : buf.length - 1;
+        res.writeHead(206, { 'Content-Type': 'video/mp4', 'Content-Range': `bytes ${a}-${b}/${buf.length}`, 'Content-Length': b - a + 1, 'Accept-Ranges': 'bytes' });
+        return res.end(buf.subarray(a, b + 1));
+      }
+      res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': buf.length, 'Accept-Ranges': 'bytes' }); return res.end(buf);
+    }
+    if (p === '/api/replay/done' && req.method === 'POST') {
+      const b = await readJson(req);
+      if (isLocal(req) || authed(req)) stopTvReplay(+b.id);
       return send(res, 200, { ok: true });
     }
     if (p === '/api/ad/done' && req.method === 'POST') {
