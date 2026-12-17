@@ -413,10 +413,14 @@ async function fetchClip(start, end) {
   let mp4;
   try { mp4 = await protect.clip(r.camera, start, end, r.quality); }
   catch (e) { await new Promise((ok) => setTimeout(ok, 1500)); mp4 = await protect.clip(r.camera, start, end, r.quality); }   // newest footage can take a moment to be saved
-  lastFetch = { ms: Date.now() - t0, mb: +(mp4.length / 1048576).toFixed(1) };
+  lastFetch = { ms: Date.now() - t0, mb: +(mp4.length / 1048576).toFixed(1), codec: clipCodec(mp4) };
   return mp4;
 }
 let lastFetch = null;
+function clipCodec(buf) {
+  const has = (t) => buf.indexOf(t, 0, 'latin1') !== -1;
+  return has('hvc1') || has('hev1') ? 'H.265' : has('avc1') || has('avc3') ? 'H.264' : 'unknown';
+}
 // → { buf, offset } where offset is where in the clip to start playing
 async function replayClip(secs) {
   const r = config.replay;
@@ -688,6 +692,7 @@ function publicState(full) {
     canUndo: rt.history.length > 0, canRedo: rt.future.length > 0,
     display: rt.display,
     tvScreen: full ? (rt.tvScreen || null) : null,
+    replayTvStatus: full ? (rt.replayTvStatus || null) : null,
     lastResult: rt.lastResult,
     buttons: config.buttons.map((b) => Object.assign({}, b, buttonInfo[b.addr] || {})),
     unassigned: Object.keys(buttonInfo).concat(flicStatus.known).filter((a, i, arr) => arr.indexOf(a) === i && !config.buttons.some((b) => b.addr === a)),
@@ -1097,7 +1102,7 @@ const server = http.createServer(async (req, res) => {
     // the TV screen checks in, so the coach panel can tell whether it's connected and up to date
     if (p === '/api/display/hello' && req.method === 'POST') {
       const b = await readJson(req);
-      if (isLocal(req)) { const was = rt.tvScreen && rt.tvScreen.version; rt.tvScreen = { version: String(b.version || '').slice(0, 20), at: Date.now() }; if (was !== rt.tvScreen.version) changed(); }
+      if (isLocal(req)) { const was = rt.tvScreen && rt.tvScreen.version; rt.tvScreen = { version: String(b.version || '').slice(0, 20), at: Date.now(), plays: b.plays && typeof b.plays === 'object' ? { h264: !!b.plays.h264, h265: !!b.plays.h265 } : null }; if (was !== rt.tvScreen.version) changed(); }
       return send(res, 200, { ok: true });
     }
     // the TV's replay clip: for the TV itself or a logged-in coach
@@ -1112,6 +1117,11 @@ const server = http.createServer(async (req, res) => {
         return res.end(buf.subarray(a, b + 1));
       }
       res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': buf.length, 'Accept-Ranges': 'bytes' }); return res.end(buf);
+    }
+    if (p === '/api/replay/tvstatus' && req.method === 'POST') {
+      const b = await readJson(req);
+      if (isLocal(req)) { rt.replayTvStatus = { id: +b.id || 0, ok: !!b.ok, msg: String(b.msg || '').slice(0, 160), at: Date.now() }; changed(); }
+      return send(res, 200, { ok: true });
     }
     if (p === '/api/replay/done' && req.method === 'POST') {
       const b = await readJson(req);

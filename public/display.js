@@ -262,6 +262,22 @@
 
   // the TV tells the scoreboard when an advert video has finished
   window.__rpDone = (id) => { if (window.top !== window) return; fetch(BASE + '/api/replay/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {}); };   // only the real TV ends it
+  // tell the coach panel whether the TV could actually show the clip; give up after 6 s of black
+  const rpSay = (id, ok, msg) => { if (window.top !== window || BASE) return; fetch('/api/replay/tvstatus', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ok, msg }) }).catch(() => {}); };
+  window.__rpFail = (id, v) => { const e = v && v.error; rpSay(id, false, e ? `the TV's browser couldn't play the clip (error ${e.code}${e.message ? ': ' + e.message : ''})` : "the TV's browser couldn't play the clip"); window.__rpDone(id); };
+  let rpWatch = null;
+  function watchReplay() {
+    const v = document.querySelector('.ov.replay video'); if (!v || v.__watched) return; v.__watched = true;
+    const id = +(v.src.match(/tv\/(\d+)\.mp4/) || [])[1]; let t0 = null;
+    clearTimeout(rpWatch);
+    rpWatch = setTimeout(() => {
+      if (!v.isConnected) return;
+      const showing = v.videoWidth > 0 && t0 !== null && v.currentTime > t0 + 0.5;
+      if (showing) rpSay(id, true, `playing on the TV (${v.videoWidth}×${v.videoHeight})`);
+      else { rpSay(id, false, v.readyState < 1 ? "the clip didn't load on the TV" : v.videoWidth === 0 ? "the TV loaded the clip but can't show the picture — usually because the camera records in H.265" : "the clip stalled on the TV"); window.__rpDone(id); }
+    }, 6000);
+    v.addEventListener('playing', () => { if (t0 === null) t0 = v.currentTime; });
+  }
   window.__adDone = (started) => { fetch(BASE + '/api/ad/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ started }) }).catch(() => {}); };
   function overlayHtml() {
     const d = S.display, v = S.match, f = d.flash;
@@ -278,7 +294,7 @@
     if (d.replay && d.replay.loading) return { key: 'rpl' + d.replay.ticket, html: `<div class="rp-coming"><i></i>REPLAY COMING UP…</div>` };
     if (d.replay) {
       const id = d.replay.id, len = d.replay.secs || 20;
-      return { key: 'rp' + id, html: `<div class="ov replay"><video src="${BASE}/api/replay/tv/${id}.mp4" autoplay muted playsinline onloadedmetadata="if(this.duration>${len}+1)this.currentTime=this.duration-${len}" onended="__rpDone(${id})" onerror="__rpDone(${id})"></video><div class="rp-tag"><i></i>REPLAY</div></div>` };
+      return { key: 'rp' + id, html: `<div class="ov replay"><video src="${BASE}/api/replay/tv/${id}.mp4" autoplay muted playsinline onloadedmetadata="if(this.duration>${len}+1)this.currentTime=this.duration-${len}" onended="__rpDone(${id})" onerror="__rpFail(${id},this)"></video><div class="rp-tag"><i></i>REPLAY</div></div>` };
     }
     const ad = d.ad;
     if (ad) {
@@ -338,7 +354,8 @@
   setInterval(() => { const i = !!(S && idleLong()); if (i !== wasIdle) { wasIdle = i; render(); } }, 10000);
   // check in with the scoreboard every 30 s, and reload when the coach asks (or after an update)
   const LOADED = Date.now();
-  const hello = () => { if (!BASE) fetch('/api/display/hello', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: window.__ver || '' }) }).catch(() => {}); };
+  const hello = () => { if (!BASE) fetch('/api/display/hello', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: window.__ver || '', plays: canPlay() }) }).catch(() => {}); };
+  function canPlay() { try { const v = document.createElement('video'); return { h264: !!v.canPlayType('video/mp4; codecs="avc1.640028"'), h265: !!(v.canPlayType('video/mp4; codecs="hvc1.1.6.L120.90"') || v.canPlayType('video/mp4; codecs="hev1.1.6.L120.90"')) }; } catch { return null; } }
   setInterval(hello, 30000); setTimeout(hello, 1500);
   // sounds: only the real TV plays them (not a preview in the coach panel)
   let soundId = null;
@@ -382,6 +399,7 @@
     const b = mode === 'off' ? { key: '', html: '' } : bannerHtml();
     if (b.key !== lastBannerKey) { lastBannerKey = b.key; bannerEl.innerHTML = b.html; stage.classList.toggle('has-banner', !!b.html); }
     timerTick();
+    watchReplay();
   }
 
   setInterval(() => {

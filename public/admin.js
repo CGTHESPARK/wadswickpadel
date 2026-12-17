@@ -108,7 +108,12 @@
     setSeg('rpLen', String(secs));
     const onTv = !!(S.display && S.display.replay);
     $('rpTv').textContent = onTv ? '■ Stop TV replay' : rpTvBusy ? 'Sending…' : '📺 On TV'; $('rpTv').classList.toggle('stop', onTv);
-    if (r.lastFetch !== undefined) $('rpSpeed').textContent = r.lastFetch ? `Last clip from UniFi: ${r.lastFetch.mb} MB in ${(r.lastFetch.ms / 1000).toFixed(1)} s` : '';
+    if (r.lastFetch !== undefined) $('rpSpeed').textContent = r.lastFetch ? `Last clip from UniFi: ${r.lastFetch.mb} MB in ${(r.lastFetch.ms / 1000).toFixed(1)} s, ${r.lastFetch.codec}.` : '';
+    // what the TV made of the last replay, and a plain fix if the camera's format is the problem
+    const st = S.replayTvStatus, tvp = S.tvScreen && S.tvScreen.plays, h265 = r.lastFetch && r.lastFetch.codec === 'H.265';
+    const fix = h265 && tvp && !tvp.h265 ? "This camera records in H.265, which phones play but the TV's browser can't. In UniFi Protect, open this court's camera → Settings → turn off Enhanced Encoding. New footage will then play on the TV." : '';
+    if (!rpTvBusy && !onTv && st && Date.now() - st.at < 10 * 60000) $('rpTvMsg').innerHTML = st.ok ? '✓ ' + esc(st.msg) : fix ? '<span style="color:#ff8a7a">The TV couldn\'t play this replay.</span><br>' + esc(fix) : '<span style="color:#ff8a7a">TV replay failed: ' + esc(st.msg) + '.</span>';
+    else if (!rpTvBusy && !onTv && fix) $('rpTvMsg').textContent = fix;
     if (r.prefetch !== undefined) setSeg('rpPre', r.prefetch ? '1' : '0');
     if (r.host === undefined) return;            // settings are only sent to a logged-in coach
     setSeg('rpOn', r.enabled ? '1' : '0');

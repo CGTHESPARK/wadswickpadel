@@ -278,3 +278,5 @@ Set up once per court in **Settings → CCTV replay**:
 3. Choose the camera over this court. Pick a default length and quality (Medium is a good balance).
 
 A few seconds after every point, the scoreboard quietly fetches the last 30 seconds from Protect, so Replay starts almost instantly and ends at the moment the point was scored (switch this off with *Get the replay ready after every point*). If there is no fresh clip, it is fetched when Replay is pressed. Protect must be recording that camera. The password is stored only on this court's Pi and is never shown in the coach panel.
+
+**Replay shows black on the TV but works on phones?** The camera is recording in H.265 (UniFi Protect's *Enhanced Encoding*). Phones can play it but the TV's browser can't. In Protect, open each court camera → Settings → turn **Enhanced Encoding** off. Footage recorded after that plays on the TV. Settings → CCTV replay shows which format the last clip was in.

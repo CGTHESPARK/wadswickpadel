@@ -1,5 +1,8 @@
 # What's new
 
+## 1.12.1
+- TV replay: if the TV can't show the clip it goes back to the score after a few seconds instead of staying black, and the Ref tab says why. Cameras recording in H.265 (UniFi 'Enhanced Encoding') play on phones but not on the TV — turn Enhanced Encoding off for the court cameras.
+
 ## 1.12.0
 - Faster replay: the last 30 seconds are got ready in the background a few seconds after every point, so Replay starts almost instantly and ends at the moment the point was scored. The TV shows 'Replay coming up…' while it loads. Settings → CCTV replay shows how long UniFi takes per clip.
 
